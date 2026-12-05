@@ -31,6 +31,13 @@ Implemented and passing their tests here against a stand-in TV, but not yet run 
 
 - Nothing planned beyond confirming the list above on real TVs.
 
+## 1.0.1
+
+- The builder keeps its menu in one place instead of scrolling, and waits for Enter before going back to it
+- Check And Install Requirements updates each row where it is
+- Long builder steps show their time running and what they are doing, updated every second
+- The app has its own icon
+
 ## 1.0.0
 
 - First version.

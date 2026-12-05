@@ -92,6 +92,14 @@ def _enable_windows_ansi():
         return False
 
 
+def clear(paint):
+    """Start the screen again, so the menu and each screen stay in one place instead of scrolling."""
+    if os.name == "nt":
+        os.system("cls")
+    else:
+        print("\033[2J\033[H" if paint.on else "\n", end="", flush=True)
+
+
 def run(cmd, timeout=8):
     """Output (stdout and stderr) of a command, or '' if it is missing, fails or takes too long."""
     try:
@@ -319,26 +327,62 @@ def fail_reason(log):
     return tail[-1].strip() if tail else "NO OUTPUT"
 
 
+def last_activity(log):
+    """What a running step is doing now: Gradle's current task, else the last line of its output."""
+    tail = log_tail(log, 30)
+    starts = [i for i, line in enumerate(tail) if line.startswith("=== ")]
+    if starts:
+        tail = tail[starts[-1] + 2:]                    # skip this step's header and its command line
+    for line in reversed(tail):
+        if line.startswith("> Task "):
+            return line[len("> Task "):].split()[0]
+    for line in reversed(tail):
+        if not line.startswith("==="):
+            return line.strip()
+    return ""
+
+
+def clock(secs):
+    return "%d:%02d" % (secs // 60, secs % 60)
+
+
 def run_step(label, cmd, log, paint, env=None, cwd=ROOT, stdin_text=None):
-    """One step: a single row with its result, its full output in the log, and on a failure the reason on the
-    same row. True when it worked."""
-    print("   %-26s " % caps(label), end="", flush=True)
+    """One step: a single row that shows the time running and what the step is doing, updated in place every
+    second, then its result; the full output goes to the log, and on a failure the reason is on the same row.
+    True when it worked."""
+    head = "   %-26s " % caps(label)
+    width = max(40, window_cols() - 1 - len(head))       # never wider than the window, so the row never wraps
     t0 = time.time()
+    live = sys.stdout.isatty()
+    shown = 0
     with open(log, "a", encoding="utf-8", errors="replace") as f:
         f.write("\n=== %s ===\n%s\n" % (label, subprocess.list2cmdline(cmd)))
         f.flush()
         try:
-            if stdin_text is None:
-                rc = subprocess.call(cmd, cwd=cwd, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=env)
-            else:
-                rc = subprocess.run(cmd, cwd=cwd, stdout=f, stderr=subprocess.STDOUT, input=stdin_text, text=True,
-                                    env=env).returncode
+            p = subprocess.Popen(cmd, cwd=cwd, stdout=f, stderr=subprocess.STDOUT, env=env,
+                                 stdin=subprocess.PIPE if stdin_text is not None else subprocess.DEVNULL,
+                                 text=stdin_text is not None)
+            if stdin_text is not None:
+                try:
+                    p.stdin.write(stdin_text)
+                    p.stdin.close()
+                except OSError:
+                    pass
+            while p.poll() is None:
+                if live:
+                    row = _fit("RUNNING · %s · %s" % (clock(time.time() - t0), last_activity(log)), width).rstrip(" ·")
+                    print("\r" + head + paint.warn(row) + " " * max(0, shown - len(row)), end="", flush=True)
+                    shown = len(row)
+                time.sleep(1)
+            rc = p.returncode
         except OSError as e:
             f.write("%s\n" % e)
             rc = 1
     secs = time.time() - t0
     took = ("%d MIN" % round(secs / 60)) if secs >= 90 else ("%d S" % max(1, round(secs)))
-    print(paint.good("DONE · " + took) if rc == 0 else paint.bad(_fit("FAILED · " + fail_reason(log), 49)))
+    done = ("DONE · " + took) if rc == 0 else _fit("FAILED · " + fail_reason(log), width)
+    pad = " " * max(0, shown - len(done))
+    print("\r" + head + (paint.good(done) if rc == 0 else paint.bad(done)) + pad, flush=True)
     return rc == 0
 
 
@@ -467,8 +511,13 @@ def safe_extract(z, dest):
     z.extractall(dest)
 
 
-def install_sdk(s, sdk, log, paint):
-    """Google's command-line tools into the SDK folder, then the packages the launcher build needs. '' or why not."""
+def install_sdk(s, sdk, log, paint, quiet=False):
+    """Google's command-line tools into the SDK folder, then the packages the launcher build needs. '' or why not.
+    quiet: nothing printed, for the [5] screen, which shows the result on the Android SDK row itself."""
+    if quiet:
+        import contextlib
+        with open(os.devnull, "w") as null, contextlib.redirect_stdout(null):
+            return install_sdk(s, sdk, log, Paint(False))
     import zipfile
     tool = os.path.join(sdk, "cmdline-tools", "latest", "bin", "sdkmanager.bat" if s["sys"] == "Windows" else "sdkmanager")
     if not os.path.isfile(tool):
@@ -546,7 +595,9 @@ def act_launcher(s, paint):
         return "FAILED · THE LAUNCHER SOURCE COULD NOT BE DOWNLOADED · SEE " + rel
     proj = os.path.join(LAUNCHER_SRC, "launcher")
     gradlew = os.path.join(proj, "gradlew.bat" if s["sys"] == "Windows" else "gradlew")
-    cmd = [gradlew, "assembleRelease", "--no-daemon"] if s["sys"] == "Windows" else ["sh", gradlew, "assembleRelease", "--no-daemon"]
+    cmd = [gradlew, "assembleRelease", "--no-daemon", "--console=plain"]
+    if s["sys"] != "Windows":
+        cmd = ["sh"] + cmd
     if not run_step("Launcher APK", cmd, log, paint, env=dict(os.environ, ANDROID_HOME=sdk), cwd=proj):
         return "FAILED · THE LAUNCHER BUILD STOPPED · SEE " + rel
     apk = os.path.join(proj, "app", "build", "outputs", "apk", "release", "app-release.apk")
@@ -674,10 +725,39 @@ def install_cmd(name, s):
     return None
 
 
+def _req_draw(rows, shown, paint, tail=()):
+    """the whole [5] screen, drawn again so each row's value changes where it is"""
+    clear(paint)
+    print()
+    for name, state, ok in rows:
+        st, good = shown.get(name, (state, ok))
+        col = paint.good if good else (paint.warn if good is None else paint.bad)
+        print(row_line(name, col(_fit(st, 49))), flush=True)
+    for line in tail:
+        print(line, flush=True)
+
+
+def _quiet(cmd, log):
+    """Run one install step with its output in the log only. (True, took) or (False, reason)."""
+    t0 = time.time()
+    with open(log, "a", encoding="utf-8", errors="replace") as f:
+        f.write("\n=== %s ===\n" % subprocess.list2cmdline(cmd))
+        f.flush()
+        try:
+            rc = subprocess.call(cmd, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+        except OSError as e:
+            f.write("%s\n" % e)
+            rc = 1
+    secs = time.time() - t0
+    if rc == 0:
+        return True, ("%d MIN" % round(secs / 60)) if secs >= 90 else ("%d S" % max(1, round(secs)))
+    return False, fail_reason(log)
+
+
 def act_requirements(s, paint):
     rows = requirement_rows(s)
-    for n, st, ok in rows:
-        print(row_line(n, paint.good(caps(st)) if ok else paint.bad(_fit(st, 45))))
+    shown = {}
+    _req_draw(rows, shown, paint)
     if not python_ok(s["python"]):
         return "FAILED · %s · INSTALL IT FROM PYTHON.ORG, THEN OPEN THE BUILDER AGAIN" % OLD_PYTHON
     todo = [n for n, st, ok in rows if not ok and (install_cmd(n, s) or n == "Android SDK")]
@@ -688,22 +768,27 @@ def act_requirements(s, paint):
     if not ask_yes(question, paint):                    # the one question for everything missing
         return "NOTHING INSTALLED · STILL MISSING · " + ", ".join(caps(n) for n in todo)
     log = new_log("requirements", s["version"])
-    done_cmds = []
+    tail = [row_line("Full log", caps(rel_path(log)))]
+    done_cmds = {}
     for n in todo:
+        shown[n] = ("INSTALLING", None)
+        _req_draw(rows, shown, paint, tail)
         if n == "Android SDK":
-            continue
-        cmd = install_cmd(n, s)
-        if cmd in done_cmds:                            # the app packages and PyInstaller share one pip command
-            continue
-        done_cmds.append(cmd)
-        run_step(n, cmd, log, paint)
-    if "Android SDK" in todo:
-        s = detect()                                    # Java may have just been installed
-        install_sdk(s, s["sdk"], log, paint)
-    print(row_line("Full log", caps(rel_path(log))))
+            s2 = detect()                               # Java may have just been installed
+            why = install_sdk(s2, s2["sdk"], log, Paint(False), quiet=True)
+            shown[n] = ("DONE", True) if not why else ("FAILED · " + why, False)
+        else:
+            cmd = install_cmd(n, s)
+            key = tuple(cmd)
+            if key not in done_cmds:                    # the app packages and PyInstaller share one pip command
+                done_cmds[key] = _quiet(cmd, log)
+            ok, what = done_cmds[key]
+            shown[n] = ("DONE · " + what, True) if ok else ("FAILED · " + what, False)
+        _req_draw(rows, shown, paint, tail)
     bad = [n for n, st, ok in requirement_rows(detect()) if not ok]
-    if any(n in WINGET for n in todo):
-        print(row_line("Note", "CLOSE AND REOPEN THE BUILDER SO A NEW GIT OR JAVA IS FOUND"))
+    if any(n in WINGET for n in todo) and bad:
+        tail.append(row_line("Note", "CLOSE AND REOPEN THE BUILDER SO A NEW GIT OR JAVA IS FOUND"))
+        _req_draw(rows, shown, paint, tail)
     return "REQUIREMENTS OK" if not bad else "STILL MISSING · " + ", ".join(caps(b) for b in bad)
 
 
@@ -762,6 +847,7 @@ def menu():
     last = ""
     while True:
         s = detect()
+        clear(paint)
         print("\n".join(render(s, paint, last)))
         try:
             choice = input("   " + caps("Choose") + ": ").strip()
@@ -784,6 +870,10 @@ def menu():
             last = "FAILED · STOPPED"
         except Exception as e:                           # never leave the console with a traceback
             last = "FAILED · %s" % e
+        try:
+            input("\n   " + caps("Press Enter to go back to the menu"))
+        except (EOFError, KeyboardInterrupt):
+            return 0
 
 
 def main(argv=None):
