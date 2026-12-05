@@ -1,0 +1,2 @@
+# Exact versions, so every build uses the same packages. Change one at a time, then run the full tests.
+pywebview==6.2.1

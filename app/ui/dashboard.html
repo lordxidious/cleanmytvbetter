@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>CleanYourTVBetter</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#202020;color:#fff;font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
+.body{display:flex;height:100vh}
+.rail{width:220px;flex-shrink:0;background:#1c1c1c;padding:32px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.rh{font-size:12px;font-weight:600;color:#8a8a8a;letter-spacing:.3px;padding:0 12px;height:24px;display:flex;align-items:center}
+.nav{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:4px;font-size:13.5px;color:#c8c8c8;position:relative;cursor:pointer}
+.nav:hover{background:#262626}.nav.on{background:#2d2d2d;color:#fff}
+.nav.on:before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:2px;background:#4cc2ff}
+.nav.locked{cursor:default;opacity:.55}.nav.on.locked{opacity:1}.nav.locked:hover{background:none}
+.dot{width:18px;height:18px;border-radius:50%;font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
+.ok{background:#6ccb5f;color:#0b1f08}.cur{background:#4cc2ff;color:#00243a}.wait{border:1.5px solid #777;color:#999}
+.ti{width:18px;height:18px;display:flex;align-items:center;justify-content:center;color:#c8c8c8;margin-left:1px}.nav.on .ti{color:#4cc2ff}
+.grow{flex:1}
+.about{font-size:11px;color:#8a8a8a;height:40px;margin-top:4px;display:flex;gap:5px;align-items:center;justify-content:center;white-space:nowrap}
+.about a{color:#4cc2ff;text-decoration:none;cursor:pointer}.about .lk{color:#c8c8c8;cursor:pointer}
+.main{flex:1;padding:32px 40px;display:flex;flex-direction:column;min-width:0}
+.page{display:none;flex-direction:column;flex:1;min-height:0}.page.on{display:flex}
+h1{font-size:24px;line-height:32px;font-weight:600;margin-bottom:8px}
+.sub{font-size:13px;line-height:20px;color:#a8a8a8;margin-bottom:28px}
+.row{display:flex;align-items:center;height:40px;font-size:13.5px}
+.row .k{width:184px;color:#c8c8c8;flex-shrink:0}.row .v{flex:1;display:flex;align-items:center;gap:12px;min-width:0}
+.g{color:#6ccb5f}.b{color:#4cc2ff}.y{color:#fce100}.r{color:#ff99a4}.m{color:#a8a8a8}
+.sec{font-size:12px;line-height:16px;color:#a8a8a8;margin:32px 0 8px;font-weight:600;letter-spacing:.3px}.sec0{margin-top:0}
+.foot{margin-top:auto;padding-top:32px;display:flex;gap:12px;justify-content:flex-end;align-items:center}
+.btn{height:32px;min-width:96px;padding:0 20px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;font-size:13.5px;background:#2d2d2d;color:#fff;border:1px solid #3a3a3a;cursor:pointer;font-family:inherit}
+.btn:hover{background:#353535}.btn.p{background:#4cc2ff;color:#00243a;border-color:#4cc2ff;font-weight:600}.btn.p:hover{background:#62caff}
+.btn:disabled,.btn.p:disabled{background:#3a3a3a;border-color:#3a3a3a;color:#7a7a7a;font-weight:400;cursor:default}
+.left{margin-right:auto}
+.note{font-size:12px;color:#8a8a8a}
+.dl{margin:8px 0 12px 184px}.dlbar{height:8px;border-radius:4px;background:#3a3a3a;overflow:hidden}
+.dlbar i{display:block;height:8px;border-radius:4px;background:#4cc2ff;width:0}
+.dlinfo{display:flex;justify-content:space-between;margin-top:10px;font-size:13px;color:#c8c8c8;font-variant-numeric:tabular-nums}
+.call{border-left:3px solid #fce100;background:#2b2a1a;padding:12px 16px;border-radius:4px;font-size:13.5px;line-height:20px;margin:16px 0}
+.call b{color:#fce100}.call.blue{border-color:#4cc2ff;background:#1f2a33}.call.blue b{color:#4cc2ff}
+.field{height:32px;border-radius:4px;background:#2d2d2d;border:1px solid #3a3a3a;border-bottom:1.5px solid #9a9a9a;padding:0 12px;font-size:13.5px;color:#fff;font-family:inherit;outline:none}
+.field:focus{border-bottom-color:#4cc2ff}
+select.field{appearance:none;padding-right:32px;background-image:linear-gradient(45deg,transparent 50%,#a8a8a8 50%),linear-gradient(135deg,#a8a8a8 50%,transparent 50%);background-position:calc(100% - 16px) 14px,calc(100% - 11px) 14px;background-size:5px 5px;background-repeat:no-repeat}
+.code{display:flex;gap:8px}.code input{width:36px;height:40px;text-align:center;font-size:18px;font-weight:600;padding:0}
+.cols{display:flex;gap:56px}.col{flex:1}
+.opt{display:flex;align-items:flex-start;gap:12px;padding:8px 0;cursor:pointer}
+.rad{width:20px;height:20px;border-radius:50%;border:1.5px solid #9a9a9a;flex-shrink:0;margin-top:1px}
+.rad.on{border:6px solid #4cc2ff}
+.otx{font-size:13.5px;line-height:20px}.otx small{display:block;font-size:12px;color:#8a8a8a;line-height:18px}
+.tg{width:40px;height:20px;border-radius:10px;flex-shrink:0;position:relative;margin-top:1px;cursor:pointer;border:1.5px solid #9a9a9a}
+.tg:after{content:"";position:absolute;left:3px;top:3px;width:11px;height:11px;border-radius:50%;background:#c8c8c8}
+.tg.on{background:#4cc2ff;border-color:#4cc2ff}.tg.on:after{left:auto;right:3px;top:2.5px;width:12px;height:12px;background:#00243a}
+.dis{opacity:.38;pointer-events:none}
+.list{overflow-y:auto;min-height:0;flex:1}
+.li{display:flex;align-items:center;height:40px;font-size:13.5px;flex-shrink:0}
+.li .nm{width:240px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li .pk{flex:1;color:#8a8a8a;font-size:12.5px;font-family:"Cascadia Mono",Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:16px}
+.li .st{text-align:right;white-space:nowrap;margin-right:24px}
+.cb{width:20px;height:20px;border-radius:4px;flex-shrink:0;margin-right:14px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;cursor:pointer;border:1.5px solid #9a9a9a}
+.cb.on{background:#4cc2ff;color:#00243a;border-color:#4cc2ff}
+.ic{width:20px;margin-right:14px;text-align:center;font-weight:700;font-size:14px;flex-shrink:0}
+.cnt{font-size:13px;color:#c8c8c8;margin:0 0 8px}
+.cards{display:flex;gap:16px;margin-top:8px}
+.card{flex:1;background:#2b2b2b;border:1px solid #363636;border-radius:8px;padding:16px 20px;display:flex;flex-direction:column;justify-content:space-between;height:136px}
+.card small{font-size:12px;color:#a8a8a8}.cv{font-size:28px;font-weight:600;line-height:36px}.pct{font-size:44px;font-weight:700;line-height:48px}.cs{font-size:12px;color:#8a8a8a}
+.rem2{display:flex;gap:40px;align-items:center;margin-top:4px}
+.tvs{width:352px;height:198px;border-radius:6px;background:#111;border:1px solid #363636;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#5a5a5a;font-size:12px}
+.tvs img{width:100%;height:100%;object-fit:contain}
+.tvcap{font-size:12px;color:#a8a8a8;margin-top:8px;display:flex;align-items:center;gap:6px}
+.livedot{width:8px;height:8px;border-radius:50%;background:#6ccb5f;display:inline-block}
+.dpad{width:184px;height:184px;border-radius:50%;background:#2b2b2b;border:1px solid #363636;position:relative}
+.dpad span{position:absolute;color:#e0e0e0;font-size:16px;cursor:pointer;padding:6px}
+.dpad .u{top:10px;left:50%;transform:translateX(-50%)}.dpad .d{bottom:10px;left:50%;transform:translateX(-50%)}
+.dpad .l{left:14px;top:50%;transform:translateY(-50%)}.dpad .r{right:14px;top:50%;transform:translateY(-50%)}
+.dpad .okb{width:72px;height:72px;border-radius:50%;background:#3a3a3a;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;padding:0}
+.rgrid4{display:grid;grid-template-columns:repeat(4,96px);gap:12px;margin-top:16px}
+.rb{height:40px;border-radius:20px;background:#2d2d2d;border:1px solid #3a3a3a;display:inline-flex;align-items:center;justify-content:center;font-size:13.5px;cursor:pointer}
+.rb:hover,.dpad span:hover{background:#353535}
+.drop{border:1.5px dashed #5a5a5a;border-radius:8px;height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:14px;color:#c8c8c8;margin-bottom:8px}
+.drop b{font-size:22px;color:#4cc2ff;font-weight:400}
+.lt{border-collapse:collapse;font-size:13.5px}
+.lt th,.lt td{text-align:left;padding:0 28px 0 0;white-space:nowrap}.lt th:last-child,.lt td:last-child{padding-right:0}
+.lt th{font-size:12px;font-weight:600;color:#8a8a8a;height:32px}.lt td{height:36px}.lt td:nth-child(2){color:#c8c8c8}
+.err{color:#ff99a4;font-size:13px;margin-top:8px;min-height:20px}
+</style></head><body>
+<div class="body">
+<div class="rail" id="rail"></div>
+<div class="main">
+
+<!-- SETUP -->
+<div class="page" id="p-setup"><h1>Setup</h1><div class="sub">Installs the tools this app needs. Anything already installed is skipped.</div>
+<div class="row"><span class="k">Git</span><span class="v" id="s-git"></span></div><div id="dl-git"></div>
+<div class="row"><span class="k">ADB (Platform-Tools)</span><span class="v" id="s-adb"></span></div><div id="dl-adb"></div>
+<div class="row"><span class="k">Tested Lists</span><span class="v" id="s-lists"></span></div>
+<div class="row"><span class="k">Claude Code</span><span class="v m" id="s-claude">Only Downloaded If Your TV Has No Tested List</span></div><div id="dl-claude"></div>
+<div class="err" id="e-setup"></div>
+<div class="foot"><span class="note left" id="logpath"></span><button class="btn" id="b-setup">Install</button><button class="btn p" id="n-setup" disabled>Next</button></div></div>
+
+<!-- CONNECT -->
+<div class="page" id="p-connect"><h1>Connect TV</h1><div class="sub">Scans your network for a TV or box with USB debugging or Wireless Debugging turned on.</div>
+<div class="row"><span class="k">Network Scanned</span><span class="v" id="c-net">Not Scanned Yet</span></div>
+<div class="row"><span class="k">TV Found</span><span class="v" id="c-found">None Yet</span></div>
+<div class="row"><span class="k">Status</span><span class="v" id="c-status">Waiting For A Scan</span></div>
+<div id="c-allow" class="call" style="display:none"><b>Press Allow on the TV now.</b> Tick "Always allow from this computer" to skip this next time.</div>
+<div id="c-manual" style="display:none">
+<div class="row" style="height:48px"><span class="k">IP Address</span><span class="v"><input class="field" id="c-ip" style="width:240px" placeholder="192.168.1.50"><button class="btn" id="b-conn">Connect</button></span></div>
+<div class="row" style="height:48px"><span class="k">Pairing Address</span><span class="v"><input class="field" id="c-pair" style="width:240px" placeholder="192.168.1.50:37215"></span></div>
+<div class="row" style="height:56px"><span class="k">Pairing Code</span><span class="v"><span class="code" id="c-code"></span><button class="btn" id="b-pair">Pair</button></span></div></div>
+<div class="row" id="c-model-row"><span class="k">Brand / Model</span><span class="v m" id="c-model">Shown After The TV Allows The Connection</span></div>
+<div class="err" id="e-connect"></div>
+<div class="foot"><button class="btn left" id="b-manual">Enter IP Manually</button><button class="btn" data-go="setup">Back</button><button class="btn" id="b-scan">Scan Again</button><button class="btn p" id="n-connect" disabled>Next</button></div></div>
+
+<!-- OPTIONS -->
+<div class="page" id="p-options"><h1>Options</h1><div class="sub">Choose how your TV looks and what gets turned off. Every change can be undone.</div>
+<div class="row" style="margin:-8px 0 16px"><span class="k">Profile</span><span class="v"><select class="field" id="o-profile" style="width:220px"></select><button class="btn" id="b-saveprof">Save As Profile</button></span></div>
+<div id="o-fire" class="call blue" style="display:none;margin-top:0"><b>Fire TV:</b> Amazon doesn't allow changing the home screen, so only the cleanup runs.</div>
+<div class="cols"><div class="col" id="o-left"></div><div class="col" id="o-right"></div></div>
+<div class="foot"><button class="btn left" id="b-restore-all">Restore TV To Stock</button><button class="btn" data-go="connect">Back</button><button class="btn p" id="n-options">Next</button></div></div>
+
+<!-- REVIEW -->
+<div class="page" id="p-review"><h1>Review</h1><div class="sub">Every app below will be turned off. Untick any app you want to keep.</div>
+<div class="cnt" id="r-count"></div><div class="list" id="r-list"></div>
+<div class="foot"><button class="btn left" id="b-all">Select All</button><button class="btn" id="b-none">Clear All</button><button class="btn" data-go="options">Back</button><button class="btn p" id="n-review">Next</button></div></div>
+
+<!-- CLEAN -->
+<div class="page" id="p-clean"><h1>Clean TV</h1><div class="sub" id="k-sub">Turns off ad and telemetry apps and installs a clean launcher.</div>
+<div id="k-ready">
+<div class="row"><span class="k">TV</span><span class="v" id="k-tv"></span></div>
+<div class="row"><span class="k">Connection</span><span class="v g">Connected And Allowed</span></div>
+<div class="row"><span class="k">Cleaning Method</span><span class="v" id="k-method"></span></div>
+<div class="row"><span class="k">Claude Code</span><span class="v" id="k-claude"></span></div>
+<div class="sec">Safety Checks</div>
+<div class="row"><span class="k">Launcher Order</span><span class="v">New Launcher Set As Home Before The Stock One Is Disabled</span></div>
+<div class="row"><span class="k">Left Alone</span><span class="v">Remote, HDMI, Keyboard, Play Services, Location</span></div>
+<div class="row"><span class="k">Method</span><span class="v">Disable Only, Never Uninstall · Fully Reversible</span></div></div>
+<div id="k-run" style="display:none;flex-direction:column;flex:1;min-height:0">
+<div class="row"><span class="k">Backup</span><span class="v g" id="k-backup">Saving</span></div>
+<div class="dl" style="margin-left:0"><div class="dlbar"><i id="k-bar"></i></div><div class="dlinfo"><span id="k-n"></span><span id="k-pct"></span></div></div>
+<div class="list" id="k-list"></div></div>
+<div id="k-done" style="display:none">
+<div class="row"><span class="k">Result</span><span class="v" id="k-result"></span></div>
+<div class="row"><span class="k">Failed</span><span class="v r" id="k-failed"></span></div>
+<div class="row"><span class="k">Backup</span><span class="v" id="k-bk"></span></div>
+<div class="sec">Before And After</div>
+<div class="cards"><div class="card"><small>Before</small><span class="cv" id="k-before"></span><span class="cs">Home Screen Memory</span></div>
+<div class="card"><small>After</small><span class="cv g" id="k-after"></span><span class="cs">Home Screen Memory</span></div>
+<div class="card"><small>Freed</small><span class="pct b" id="k-pctf"></span><span class="cs" id="k-freed"></span></div></div></div>
+<div class="err" id="e-clean"></div>
+<div class="foot" id="k-foot"></div></div>
+
+<!-- APP MANAGER -->
+<div class="page" id="p-apps"><h1>App Manager</h1><div class="sub">Every app on the connected TV. Turn any single app on or off.</div>
+<div class="row" style="margin-bottom:12px;gap:12px"><input class="field" id="a-search" style="width:240px" placeholder="Search Apps"><select class="field" id="a-filter" style="width:150px"><option value="all">All Apps</option><option value="off">Turned Off</option><option value="on">Turned On</option></select><span class="m" style="margin-left:auto;font-size:13px" id="a-count"></span></div>
+<div class="list" id="a-list"></div><div class="err" id="e-apps"></div>
+<div class="foot"><button class="btn left" id="b-arefresh">Refresh</button><button class="btn" id="b-arestore">Restore All</button></div></div>
+
+<!-- REMOTE -->
+<div class="page" id="p-remote"><h1>Remote</h1><div class="sub">Controls the connected TV over ADB. Works without the TV remote.</div>
+<div class="rem2"><div><div class="tvs" id="r-screen">No Picture Yet</div><div class="tvcap"><span class="livedot"></span><span class="g">Live</span><span id="r-cap"></span></div></div>
+<div class="dpad"><span class="u" data-key="up">&#9650;</span><span class="d" data-key="down">&#9660;</span><span class="l" data-key="left">&#9664;</span><span class="r" data-key="right">&#9654;</span><span class="okb" data-key="ok">OK</span></div></div>
+<div class="rgrid4"><span class="rb" data-key="back">Back</span><span class="rb" data-key="home">Home</span><span class="rb" data-key="play">Play / Pause</span><span class="rb" data-key="power">Power</span><span class="rb" data-key="volup">Volume +</span><span class="rb" data-key="voldown">Volume –</span><span class="rb" data-key="mute">Mute</span><span class="rb" data-key="settings">Settings</span></div>
+<div class="row" style="height:48px;margin-top:12px"><span class="k">Type On TV</span><span class="v"><input class="field" id="r-text" style="width:300px" placeholder="Text To Send To The TV"><button class="btn" id="b-send">Send</button></span></div></div>
+
+<!-- INSTALL APPS -->
+<div class="page" id="p-install"><h1>Install Apps</h1><div class="sub">Drop app files (APK) here to install them on the connected TV.</div>
+<div class="drop"><b>&#8681;</b><div>Drop APK Files Here Or <span class="b" id="i-browse" style="cursor:pointer">Browse</span></div></div>
+<div class="list" id="i-list"></div>
+<div class="foot"><button class="btn left" id="b-iclear">Clear List</button><button class="btn p" id="b-ibrowse">Browse</button></div></div>
+
+<!-- SAVED DEVICES -->
+<div class="page" id="p-devices"><h1>Saved Devices</h1><div class="sub">TVs and boxes you have cleaned. Check Again turns off anything that came back.</div>
+<div class="list" id="d-list"></div><div class="err" id="e-devices"></div>
+<div class="foot"><button class="btn left" id="b-dremove">Remove</button><button class="btn" id="b-drestore">Restore</button><button class="btn" id="b-dall">Check All</button><button class="btn p" id="b-dcheck">Check Again</button></div></div>
+
+<!-- SETTINGS -->
+<div class="page" id="p-settings"><h1>Settings</h1><div class="sub">Tested lists, the weekly check, app updates and the AI helper.</div>
+<div class="sec sec0">Tested Lists</div>
+<div class="row"><span class="k">Models Covered</span><span class="v g" id="t-models"></span><button class="btn" style="min-width:132px" id="b-lists">Check Now</button></div>
+<div class="row"><span class="k">Update Automatically</span><span class="v"><span class="tg" data-set="update_lists"></span><span class="m">Downloads new lists when the app opens</span></span></div>
+<div class="sec">Auto Check Schedule</div>
+<div class="row" style="height:48px"><span class="k">Weekly Check</span><span class="v"><span class="tg" data-set="weekly_check"></span><select class="field" id="t-when" style="width:200px"></select></span><button class="btn" style="min-width:132px" id="b-runnow">Run Now</button></div>
+<div class="row"><span class="k">Notify Me</span><span class="v"><span class="tg" data-set="notify"></span><span class="m">Windows notification if any app came back</span></span></div>
+<div class="sec">App Updates</div>
+<div class="row"><span class="k">CleanYourTVBetter</span><span class="v" id="t-ver"></span><button class="btn p" style="min-width:132px" id="b-update" disabled>Install Update</button></div>
+<div class="row"><span class="k">Check On Start</span><span class="v"><span class="tg" data-set="check_updates"></span><span class="m">Looks for a new version each time the app opens</span></span></div>
+<div class="sec">AI Helper · Only For TVs With No Tested List</div>
+<div class="row" style="height:48px"><span class="k">AI Helper</span><span class="v"><select class="field" id="t-ai" style="width:260px"><option value="claude">Claude Code</option><option value="codex">Codex CLI</option><option value="opencode">OpenCode</option><option value="local">Local Model</option></select><input class="field" id="t-model" style="width:160px;display:none" placeholder="Ollama Model"></span></div>
+<div class="err" id="e-settings"></div></div>
+
+<!-- LICENSES -->
+<div class="page" id="p-licenses"><h1>Licenses</h1><div class="sub">Everything this app uses or installs, and the license each one is under.</div>
+<table class="lt"><tr><th>Component</th><th>Used For</th><th>License</th></tr>
+<tr><td>Android Platform-Tools (ADB)</td><td>Connects to the TV</td><td>Android SDK License</td></tr>
+<tr><td>CleanYourTV</td><td>Tested lists and launcher</td><td>MIT</td></tr>
+<tr><td>Fluent Emoji</td><td>Pictures in the CleanYourTV launcher</td><td>MIT</td></tr>
+<tr><td>Outfit Font</td><td>Font in the CleanYourTV launcher</td><td>SIL OFL 1.1</td></tr>
+<tr><td>pywebview</td><td>The app window</td><td>BSD-3-Clause</td></tr>
+<tr><td>FLauncher</td><td>Home screen choice</td><td>GPL-3.0</td></tr>
+<tr><td>Projectivy Launcher</td><td>Home screen choice, from Google Play</td><td>Google Play Terms</td></tr>
+<tr><td>Claude Code</td><td>AI helper choice</td><td>Anthropic Terms</td></tr>
+<tr><td>Codex CLI</td><td>AI helper choice</td><td>Apache-2.0</td></tr>
+<tr><td>OpenCode</td><td>AI helper choice</td><td>MIT</td></tr>
+<tr><td>Ollama</td><td>Offline local model choice</td><td>MIT</td></tr>
+<tr><td>AdGuard Private DNS</td><td>Ad blocking on the TV</td><td>AdGuard Terms</td></tr></table>
+<div class="foot"><button class="btn left" id="b-licfiles">Open License Files</button><button class="btn p" id="b-licback">Back</button></div></div>
+
+</div></div>
+<script>
+"use strict";
+const TOKEN=location.hash.slice(1);
+async function call(name,arg){const r=await fetch("/api/"+name,{method:"POST",headers:{"X-Token":TOKEN,"Content-Type":"application/json"},body:JSON.stringify(arg||{})});const j=await r.json();if(!j.ok)throw new Error(j.error||"Failed");return j.data;}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const S={page:"setup",done:new Set(),info:null,tv:{},plan:null,options:null,last:"setup",apps:[],devSel:null};
+const STEPS=[["setup","Setup"],["connect","Connect TV"],["options","Options"],["review","Review"],["clean","Clean TV"]];
+const TOOLS=[["apps","App Manager",'<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>'],
+["remote","Remote",'<rect x="7" y="2.5" width="10" height="19" rx="3"/><circle cx="12" cy="9" r="2.2"/><line x1="10" y1="15" x2="14" y2="15"/><line x1="10" y1="18" x2="14" y2="18"/>'],
+["install","Install Apps",'<path d="M12 3v11"/><path d="M7.5 9.5 12 14l4.5-4.5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>'],
+["devices","Saved Devices",'<rect x="2.5" y="4" width="19" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/>']];
+const GEAR='<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>';
+const svg=b=>'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+b+'</svg>';
+const needsTV=new Set(["apps","remote","install"]);
+function rail(){let h='<div class="rh">Steps</div>';const cur=STEPS.findIndex(s=>s[0]===S.page);
+STEPS.forEach(([id,t],i)=>{const done=S.done.has(id),on=S.page===id,reach=i===0||done||S.done.has(STEPS[i-1][0]);
+h+=`<div class="nav${on?" on":""}${reach?"":" locked"}" data-nav="${reach?id:""}"><span class="dot ${done&&!on?"ok":on?"cur":"wait"}">${done&&!on?"&#10003;":i+1}</span>${t}</div>`;});
+h+='<div class="rh" style="margin-top:20px">Tools</div>';
+TOOLS.forEach(([id,t,ic])=>{const lock=needsTV.has(id)&&!S.tv.target;h+=`<div class="nav${S.page===id?" on":""}${lock?" locked":""}" data-nav="${lock?"":id}"><span class="ti">${svg(ic)}</span>${t}</div>`;});
+h+=`<div class="grow"></div><div class="nav${S.page==="settings"?" on":""}" data-nav="settings"><span class="ti">${svg(GEAR)}</span>Settings</div>`;
+h+=`<div class="about"><a id="a-link">CleanYourTVBetter ${esc(S.info?S.info.version:"")}</a><span>·</span><span class="${S.page==="licenses"?"b":"lk"}" data-nav="licenses">Licenses</span></div>`;
+$("rail").innerHTML=h;}
+$("rail").addEventListener("click",e=>{const n=e.target.closest("[data-nav]");if(n&&n.dataset.nav)go(n.dataset.nav);if(e.target.id==="a-link")call("open_repo").catch(()=>{});});
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)go(g.dataset.go);});
+let timers=[];
+function go(p){if(p!=="licenses")S.last=p;S.page=p;timers.forEach(clearInterval);timers=[];document.querySelectorAll(".page").forEach(x=>x.classList.toggle("on",x.id==="p-"+p));rail();(ENTER[p]||(()=>{}))();}
+function fmtMB(b){return (b/1048576).toFixed(1)+" MB";}
+function bar(el,p){if(!p){el.innerHTML="";return;}const pct=p.total?Math.floor(p.done*100/p.total):0;
+el.innerHTML=`<div class="dl"><div class="dlbar"><i style="width:${pct}%"></i></div><div class="dlinfo"><span>${fmtMB(p.done)} of ${p.total?fmtMB(p.total):"?"}</span><span>${(p.speed/1048576).toFixed(1)} MB/s&nbsp;&nbsp;·&nbsp;&nbsp;${pct}%</span></div></div>`;}
+async function watch(onTick){return new Promise(res=>{const t=setInterval(async()=>{let j;try{j=await call("job");}catch(e){return;}onTick(j);if(j.status!=="running"){clearInterval(t);res(j);}},700);timers.push(t);});}
+
+/* ---------- setup ---------- */
+async function setupRefresh(){const s=await call("setup_status");
+$("s-git").innerHTML=s.git.installed?`<span class="g">Installed · ${esc(s.git.version)}</span>`:'<span class="y">Not Installed</span>';
+$("s-adb").innerHTML=s.adb.installed?`<span class="g">Installed · ${esc(s.adb.version.split(/\s/)[0])}</span>`:'<span class="y">Not Installed</span>';
+$("s-lists").innerHTML=s.lists.installed?'<span class="g">Downloaded</span>':'<span class="y">Not Downloaded</span>';
+const ready=s.git.installed&&s.adb.installed&&s.lists.installed;$("n-setup").disabled=!ready;$("b-setup").disabled=ready;
+if(ready)S.done.add("setup");rail();return s;}
+async function installAll(){$("b-setup").disabled=true;$("e-setup").textContent="";
+try{for(const w of ["git","adb","lists"]){const s=await call("setup_status");if(s[w].installed)continue;
+$("s-"+w).innerHTML='<span class="b">'+(w==="lists"?"Downloading":"Downloading · 16 Parallel Streams")+'</span>';
+await call("setup_install",{what:w});const j=await watch(j=>bar($("dl-"+w)||{innerHTML:""},(j.progress||{})[w]));bar($("dl-"+w)||{innerHTML:""},null);
+if(j.status==="failed")throw new Error(j.error);}}catch(e){$("e-setup").textContent=e.message;}await setupRefresh();}
+$("b-setup").onclick=installAll;$("n-setup").onclick=()=>go("connect");
+
+/* ---------- connect ---------- */
+function codeBoxes(){$("c-code").innerHTML=Array.from({length:6},()=>'<input class="field" maxlength="1" inputmode="numeric">').join("");
+$("c-code").querySelectorAll("input").forEach((b,i,all)=>b.oninput=()=>{b.value=b.value.replace(/\D/g,"");if(b.value&&all[i+1])all[i+1].focus();});}
+async function scan(){$("e-connect").textContent="";$("c-status").innerHTML='<span class="b">Scanning</span>';$("b-scan").disabled=true;
+try{await call("scan");const j=await watch(()=>{});$("b-scan").disabled=false;if(j.status!=="done")throw new Error(j.error);
+const r=j.result;$("c-net").textContent=r.ip?r.ip.replace(/\.\d+$/,".1")+" – "+r.ip.replace(/\.\d+$/,".254"):"No Network";
+if(r.found.length===1){$("c-found").innerHTML=`<span class="g">${esc(r.found[0])}</span>`;await connect(r.found[0]);}
+else{$("c-found").innerHTML=r.found.length?`<span class="y">${esc(r.found.join(", "))}</span>`:'<span class="y">None Found</span>';
+$("c-status").innerHTML='<span class="y">Enter The TV\'s IP Address</span>';$("c-manual").style.display="";}}
+catch(e){$("b-scan").disabled=false;$("e-connect").textContent=e.message;}}
+async function connect(ip){$("e-connect").textContent="";try{const r=await call("connect",{ip});waitAllow(r.target);}catch(e){$("e-connect").textContent=e.message;}}
+function waitAllow(target){let left=120;$("c-allow").style.display="";
+const t=setInterval(async()=>{left-=2;const m=Math.floor(left/60),s=String(left%60).padStart(2,"0");
+let r;try{r=await call("tv_state");}catch(e){return;}
+if(r.state==="device"){clearInterval(t);$("c-allow").style.display="none";S.tv=r.tv;
+$("c-status").innerHTML='<span class="g">Connected And Allowed</span>';$("c-model").className="v";$("c-model").textContent=`${r.tv.brand} ${r.tv.model}`;
+$("n-connect").disabled=false;S.done.add("connect");rail();}
+else if(left<=0){clearInterval(t);$("c-allow").style.display="none";$("c-status").innerHTML='<span class="r">The TV Did Not Allow The Connection</span>';}
+else $("c-status").innerHTML=`<span class="y">Waiting For Allow On The TV · ${m}:${s} Left</span>`;},2000);timers.push(t);}
+$("b-scan").onclick=scan;$("b-manual").onclick=()=>{$("c-manual").style.display="";};
+$("b-conn").onclick=()=>connect($("c-ip").value.trim());
+$("b-pair").onclick=async()=>{const code=[...$("c-code").querySelectorAll("input")].map(b=>b.value).join("");$("e-connect").textContent="";
+try{const r=await call("pair",{address:$("c-pair").value.trim(),code});if(!r.paired)throw new Error("Pairing Failed. Check The Code On The TV.");await connect($("c-pair").value.trim().split(":")[0]);}catch(e){$("e-connect").textContent=e.message;}};
+$("n-connect").onclick=()=>go("options");
+
+/* ---------- options ---------- */
+const LAUNCHERS=[["cleanyourtv","CleanYourTV Launcher","Apple TV-style home screen, no ads"],["flauncher","FLauncher","Simple open-source home screen"],["projectivy","Projectivy Launcher","Fast home screen with more settings"],["stock","Keep Stock Home Screen","Leave the home screen as it is"]];
+const TURNOFF=[["ads","Ads And Sponsored Rows","Promoted content on the home screen"],["telemetry","Telemetry And Tracking","Usage reporting sent back to the maker"],["preinstalled","Preinstalled Apps","The maker's apps you didn't install"]];
+function optsRender(){const o=S.options,fire=S.tv.fire;$("o-fire").style.display=fire?"":"none";if(fire)o.launcher="stock";
+const opt=(cls,on,key,t,s)=>`<div class="opt" data-k="${key}"><span class="${cls}${on?" on":""}"></span><span class="otx">${t}<small>${s}</small></span></div>`;
+let L='<div class="sec sec0">Home Screen</div>'+LAUNCHERS.filter(l=>!fire||l[0]==="stock").map(([k,t,s])=>opt("rad",o.launcher===k,"l:"+k,t,fire?"The only choice Fire TV allows":s)).join("");
+let R='<div class="sec sec0">What To Turn Off</div>'+TURNOFF.map(([k,t,s])=>opt("tg",o[k],"t:"+k,t,s)).join("");
+const ad='<div class="sec">Ad Blocking</div>'+opt("tg",o.adguard_dns,"t:adguard_dns","AdGuard Private DNS","Blocks ads inside streaming apps too");
+if(fire)L+=ad;else R+=ad;$("o-left").innerHTML=L;$("o-right").innerHTML=R;}
+document.querySelector("#p-options .cols").addEventListener("click",e=>{const d=e.target.closest(".opt");if(!d)return;const[t,k]=d.dataset.k.split(":");
+if(t==="l")S.options.launcher=k;else S.options[k]=!S.options[k];call("settings",{changes:{options:S.options}}).catch(()=>{});optsRender();});
+function profilesRender(){const p=S.info.profiles||{};$("o-profile").innerHTML='<option value="">Current Choices</option>'+Object.keys(p).map(n=>`<option>${esc(n)}</option>`).join("");}
+$("o-profile").onchange=()=>{const p=(S.info.profiles||{})[$("o-profile").value];if(p){S.options=Object.assign({},S.options,p);optsRender();}};
+$("b-saveprof").onclick=async()=>{const name=prompt("Profile Name");if(!name)return;S.info.profiles=await call("save_profile",{name,options:S.options});profilesRender();$("o-profile").value=name;};
+$("n-options").onclick=async()=>{S.plan=await call("plan",{options:S.options});S.done.add("options");go(S.plan.list?"review":"clean");if(!S.plan.list)S.done.add("review");};
+$("b-restore-all").onclick=()=>restoreAll();
+
+/* ---------- review ---------- */
+function reviewRender(){const a=S.plan.apps,n=a.filter(x=>x.selected).length;$("r-count").textContent=`${n} Of ${a.length} Apps Selected`;
+$("r-list").innerHTML=a.map((x,i)=>`<div class="li" data-i="${i}"><span class="cb${x.selected?" on":""}">${x.selected?"&#10003;":""}</span><span class="nm">${esc(x.note?x.note.split(/[,;(]/)[0].slice(0,34):x.pkg.split(".").pop())}</span><span class="pk">${esc(x.pkg)}</span></div>`).join("");}
+$("r-list").addEventListener("click",e=>{const r=e.target.closest(".li");if(!r)return;const x=S.plan.apps[+r.dataset.i];x.selected=!x.selected;reviewRender();});
+$("b-all").onclick=()=>{S.plan.apps.forEach(x=>x.selected=true);reviewRender();};$("b-none").onclick=()=>{S.plan.apps.forEach(x=>x.selected=false);reviewRender();};
+$("n-review").onclick=()=>{S.done.add("review");go("clean");};
+
+/* ---------- clean ---------- */
+const AI_NAMES={claude:"Claude Code",codex:"Codex CLI",opencode:"OpenCode",local:"Local Model"};
+function cleanReady(){["k-run","k-done"].forEach(i=>$(i).style.display="none");$("k-ready").style.display="";$("e-clean").textContent="";
+$("k-sub").textContent="Turns off ad and telemetry apps and installs a clean launcher.";
+$("k-tv").textContent=`${S.tv.brand} ${S.tv.model} · ${S.tv.target}`;const list=S.plan&&S.plan.list,ai=S.info.settings.ai_helper;
+$("k-method").innerHTML=list?'<span class="g">Tested List · Found For This Model</span>':`<span class="b">${AI_NAMES[ai]} · No Tested List For This Model</span>`;
+$("k-claude").innerHTML=list?'<span class="m">Not Needed</span>':(ai==="claude"?"Downloads When You Press Start Cleaning If Missing":`<span class="m">Not Used · ${AI_NAMES[ai]} Chosen</span>`);
+$("k-foot").innerHTML='<button class="btn left" id="b-krestore">Restore TV</button><button class="btn" data-go="'+(list?"review":"options")+'">Back</button><button class="btn p" id="b-start">Start Cleaning</button>';
+$("b-start").onclick=startClean;$("b-krestore").onclick=()=>restoreAll();}
+async function startClean(){const list=S.plan&&S.plan.list;$("k-ready").style.display="none";$("k-run").style.display="flex";
+$("k-sub").textContent="Turning off the apps you picked. Keep the TV on until this finishes.";
+$("k-foot").innerHTML='<button class="btn p" disabled>Next</button>';
+const pkgs=list?S.plan.apps.filter(x=>x.selected).map(x=>x.pkg):[];
+try{await call(list?"clean":"ai_clean",{pkgs,options:S.options});}catch(e){$("e-clean").textContent=e.message;return;}
+const total=Math.max(pkgs.length,1),want=new Set(pkgs);
+const j=await watch(j=>{const it=j.items||{},keys=Object.keys(it),done=keys.filter(k=>want.has(k)&&it[k].status!=="working").length;
+$("k-backup").textContent="Saved · Recorded Before Cleaning";const pct=Math.min(100,Math.floor(done*100/total));
+$("k-bar").style.width=pct+"%";$("k-n").textContent=`${Math.min(done,total)} Of ${total} Apps`;$("k-pct").textContent=pct+"%";
+$("k-list").innerHTML=keys.map(k=>{const s=it[k].status,c={off:"g",on:"g",failed:"r",kept:"y",missing:"m",working:"b"}[s]||"m",
+i={off:"&#10003;",on:"&#10003;",failed:"&#10005;",kept:"&#8226;",missing:"&#8226;",working:"&#8226;"}[s]||"&#8226;",
+w={off:"Turned Off",on:"Done",failed:"Failed",kept:"Kept",missing:"Skipped",working:"Turning Off"}[s];
+return `<div class="li"><span class="ic ${c}">${i}</span><span class="nm" style="width:auto;flex:1">${esc(k)}</span><span class="st ${c}" style="margin-right:0">${w}${it[k].detail?" · "+esc(it[k].detail):""}</span></div>`;}).join("")+
+(j.log&&j.log.length&&!list?`<div class="note" style="white-space:pre-wrap;font-family:Consolas,monospace">${esc(j.log.slice(-12).join("\n"))}</div>`:"");});
+if(j.status==="failed"){$("e-clean").textContent=j.error;$("k-foot").innerHTML='<button class="btn left" id="b-krestore">Restore TV</button><button class="btn p" id="b-retry">Back</button>';$("b-retry").onclick=cleanReady;$("b-krestore").onclick=()=>restoreAll();return;}
+S.done.add("clean");rail();if(list)cleanDone(j.result);else{$("k-sub").textContent="The AI helper finished. Check the TV, then restart it.";$("k-foot").innerHTML='<button class="btn left" id="b-krestore">Restore TV</button><button class="btn p" id="b-reboot">Restart TV</button>';$("b-reboot").onclick=()=>call("key",{key:"power"});$("b-krestore").onclick=()=>restoreAll();}}
+function cleanDone(r){$("k-run").style.display="none";$("k-done").style.display="";$("k-sub").textContent="Cleaning finished. Restart the TV to see the new home screen.";
+$("k-result").innerHTML=`<span class="g">${r.off} Turned Off</span>`+(r.failed.length?` · <span class="r">${r.failed.length} Failed</span>`:"")+(r.kept.length?` · <span class="y">${r.kept.length} Kept For Safety</span>`:"");
+$("k-failed").textContent=r.failed.length?r.failed.join(", "):"None";$("k-failed").className="v "+(r.failed.length?"r":"g");
+$("k-bk").textContent=`Saved · Restore Puts Back All ${r.backup} Apps Exactly`;
+const b=r.mem_before/1024,a=r.mem_after/1024;$("k-before").textContent=b?b.toFixed(0)+" MB":"Not Read";$("k-after").textContent=a?a.toFixed(0)+" MB":"Not Read";
+$("k-pctf").textContent=b&&a&&b>a?Math.round((b-a)*100/b)+"%":"–";$("k-freed").textContent=b&&a&&b>a?`${(b-a).toFixed(0)} MB Less Memory Used`:"Not Measured";
+$("k-foot").innerHTML='<button class="btn left" id="b-krestore">Restore TV</button><button class="btn" id="b-log">Save Log</button><button class="btn p" id="b-reboot">Restart TV</button>';
+$("b-krestore").onclick=()=>restoreAll();$("b-reboot").onclick=()=>call("reboot").catch(e=>$("e-clean").textContent=e.message);$("b-log").onclick=()=>call("save_log").catch(()=>{});}
+async function restoreAll(){if(!S.tv.target){alertErr("Connect A TV First");return;}try{await call("restore",{});const j=await watch(()=>{});
+alertErr(j.status==="done"?"":j.error);}catch(e){alertErr(e.message);}}
+function alertErr(m){const el=document.querySelector(".page.on .err");if(el)el.textContent=m;}
+
+/* ---------- app manager ---------- */
+async function appsLoad(){$("e-apps").textContent="";try{S.apps=await call("apps");appsRender();}catch(e){$("e-apps").textContent=e.message;}}
+function appsRender(){const q=$("a-search").value.toLowerCase(),f=$("a-filter").value;
+const rows=S.apps.filter(a=>(!q||a.pkg.includes(q))&&(f==="all"||(f==="off"?!a.on:a.on)));
+$("a-count").textContent=`${S.apps.length} Apps · ${S.apps.filter(a=>!a.on).length} Turned Off`;
+$("a-list").innerHTML=rows.slice(0,400).map(a=>`<div class="li"><span class="pk" style="color:#fff;font-family:inherit;font-size:13.5px">${esc(a.pkg)}</span><span class="st m" style="width:150px">${a.failed?'<span class="r">Could Not Turn Off</span>':a.by_you?"Turned Off By You":""}</span><span class="tg${a.on?" on":""}" data-pkg="${esc(a.pkg)}"></span></div>`).join("");}
+$("a-search").oninput=appsRender;$("a-filter").onchange=appsRender;$("b-arefresh").onclick=appsLoad;$("b-arestore").onclick=()=>restoreAll();
+$("a-list").addEventListener("click",async e=>{const t=e.target.closest(".tg");if(!t)return;const a=S.apps.find(x=>x.pkg===t.dataset.pkg);
+try{const r=await call("app_toggle",{pkg:a.pkg,on:!a.on});if(r.ok){a.on=!a.on;a.by_you=!a.on;a.failed=false;}else{a.failed=true;$("e-apps").textContent=`${a.pkg}: ${r.detail}`;}}catch(err){$("e-apps").textContent=err.message;}appsRender();});
+
+/* ---------- remote ---------- */
+document.querySelector("#p-remote").addEventListener("click",e=>{const k=e.target.closest("[data-key]");if(k)call("key",{key:k.dataset.key}).catch(()=>{});});
+$("b-send").onclick=()=>{call("text",{text:$("r-text").value}).catch(()=>{});$("r-text").value="";};
+async function shot(){try{const d=await call("screen");if(d)$("r-screen").innerHTML=`<img src="${d}" alt="">`;}catch(e){}}
+
+/* ---------- install ---------- */
+async function installsRender(){const rows=await call("install_list");
+$("i-list").innerHTML=rows.map(r=>{const c={on:"g",failed:"r",working:"b",waiting:"m"}[r.status],i={on:"&#10003;",failed:"&#10005;"}[r.status]||"&#8226;",
+w={on:"Installed",failed:"Failed",working:"Installing",waiting:"Waiting"}[r.status];
+return `<div class="li"><span class="ic ${c}">${i}</span><span class="nm">${esc(r.name.replace(/\.apk$/i,""))}</span><span class="pk" style="font-family:inherit;font-size:13px">${esc(r.name)}</span><span class="st ${c}" style="margin-right:0">${w}${r.status==="failed"&&r.detail?" · "+esc(r.detail):""}</span></div>`;}).join("");}
+const browse=()=>call("pick_apks").then(installsRender).catch(()=>{});$("i-browse").onclick=browse;$("b-ibrowse").onclick=browse;
+$("b-iclear").onclick=()=>call("clear_installs").then(installsRender);
+
+/* ---------- devices ---------- */
+async function devicesLoad(){const d=await call("devices");
+$("d-list").innerHTML=d.length?d.map(x=>`<div class="li" data-s="${esc(x.serial)}" style="height:48px;cursor:pointer;${S.devSel===x.serial?"background:#2d2d2d;border-radius:4px":""}"><span class="nm" style="padding-left:8px">${esc(x.brand+" "+x.model)}</span><span class="pk" style="font-family:inherit;font-size:13px">${esc(x.ip)} · Cleaned ${esc(x.cleaned)}</span><span class="st ${x.status==="All Still Off"?"g":x.status.includes("Came Back")?"y":"m"}" style="margin-right:8px">${esc(x.status)}</span></div>`).join(""):'<div class="m" style="font-size:13.5px">No Devices Cleaned Yet</div>';}
+$("d-list").addEventListener("click",e=>{const r=e.target.closest("[data-s]");if(r){S.devSel=r.dataset.s;devicesLoad();}});
+async function checkDev(serial){$("e-devices").textContent="";try{await call("check_again",{serial});const j=await watch(()=>{});
+$("e-devices").textContent=j.status==="done"?"":j.error;}catch(e){$("e-devices").textContent=e.message;}devicesLoad();}
+$("b-dcheck").onclick=()=>S.devSel?checkDev(S.devSel):($("e-devices").textContent="Pick A Device First");
+$("b-dall").onclick=async()=>{for(const d of await call("devices"))await checkDev(d.serial);};
+$("b-dremove").onclick=async()=>{if(S.devSel){await call("forget",{serial:S.devSel});S.devSel=null;devicesLoad();}};
+$("b-drestore").onclick=async()=>{if(!S.devSel)return;await call("connect",{ip:S.devSel});restoreAll();};
+
+/* ---------- settings ---------- */
+const DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+function setRender(){const s=S.info.settings;document.querySelectorAll("[data-set]").forEach(t=>t.classList.toggle("on",!!s[t.dataset.set]));
+$("t-when").innerHTML=DAYS.flatMap(d=>["09:00","21:00"].map(h=>`<option value="${d} ${h}">${d} · ${h==="09:00"?"9:00 AM":"9:00 PM"}</option>`)).join("");
+$("t-when").value=`${s.check_day} ${s.check_time}`;$("t-ai").value=s.ai_helper;$("t-model").style.display=s.ai_helper==="local"?"":"none";$("t-model").value=s.local_model||"";}
+async function saveSet(ch){$("e-settings").textContent="";try{S.info.settings=await call("settings",{changes:ch});}catch(e){$("e-settings").textContent=e.message;S.info=await call("info");}setRender();}
+document.querySelector("#p-settings").addEventListener("click",e=>{const t=e.target.closest("[data-set]");if(t)saveSet({[t.dataset.set]:!S.info.settings[t.dataset.set]});});
+$("t-when").onchange=()=>{const[d,h]=$("t-when").value.split(" ");saveSet({check_day:d,check_time:h});};
+$("t-ai").onchange=()=>saveSet({ai_helper:$("t-ai").value});$("t-model").onchange=()=>saveSet({local_model:$("t-model").value.trim()});
+$("b-lists").onclick=async()=>{$("t-models").textContent="Checking";await call("setup_install",{what:"lists"});const j=await watch(()=>{});$("t-models").textContent=j.status==="done"?`${j.result} Models · Updated Today`:j.error;};
+$("b-runnow").onclick=async()=>{$("e-settings").textContent="";$("b-runnow").disabled=true;
+try{await call("weekly_now");const j=await watch(()=>{});$("b-runnow").disabled=false;if(j.status!=="done")throw new Error(j.error);go("devices");}
+catch(e){$("b-runnow").disabled=false;$("e-settings").textContent=e.message;}};
+async function updRender(){$("t-ver").textContent=S.info.version;try{const u=S.update||(S.update=await call("update_check"));
+if(u.latest!==u.current&&u.url){$("t-ver").innerHTML=`${esc(u.current)} · <span class="b">${esc(u.latest)} Available</span>`;$("b-update").disabled=false;$("b-update").onclick=()=>call("open_url",{url:u.url});}}catch(e){}}
+
+/* ---------- licenses ---------- */
+$("b-licback").onclick=()=>go(S.last||"setup");$("b-licfiles").onclick=()=>call("open_licenses").catch(()=>{});
+
+const ENTER={setup:setupRefresh,connect:()=>{codeBoxes();if(!S.tv.target)scan();},options:()=>{profilesRender();optsRender();},review:reviewRender,
+clean:cleanReady,apps:appsLoad,remote:()=>{$("r-cap").textContent=` · ${S.tv.brand||""} ${S.tv.model||""} · Updates Every 2 s`;shot();timers.push(setInterval(shot,2000));},
+install:()=>{installsRender();timers.push(setInterval(installsRender,1500));},devices:devicesLoad,
+settings:async()=>{setRender();updRender();try{const s=await call("setup_status");$("t-models").textContent=s.lists.installed?`${s.lists.models} Models`:"Not Downloaded";}catch(e){}}};
+async function onStart(){const s=S.info.settings;
+if(s.check_updates)call("update_check").then(u=>{S.update=u;}).catch(()=>{});
+if(s.update_lists){try{const st=await call("setup_status");if(st.lists.installed&&st.git.installed)await call("refresh_lists");}catch(e){}}}
+(async()=>{S.info=await call("info");S.options=Object.assign({},S.info.settings.options);$("logpath").textContent="";go("setup");onStart();})();
+</script></body></html>

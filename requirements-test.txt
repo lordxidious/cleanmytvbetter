@@ -1,0 +1,3 @@
+# The test-only packages, pinned. The app does not use them.
+# Playwright also downloads its own Chromium (python -m playwright install chromium).
+playwright==1.63.0

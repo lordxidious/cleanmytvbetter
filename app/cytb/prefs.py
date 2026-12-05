@@ -1,0 +1,87 @@
+"""Settings, saved devices and profiles, kept as JSON in the data folder. Writes go through a temp file."""
+import json
+import os
+import threading
+
+from . import paths
+
+DEFAULTS = {
+    "update_lists": True, "weekly_check": True, "check_day": "Sunday", "check_time": "09:00",
+    "notify": True, "check_updates": True, "ai_helper": "claude", "local_model": "",
+    "options": {"launcher": "cleanyourtv", "ads": True, "telemetry": True, "preinstalled": False,
+                "adguard_dns": True},
+}
+_lock = threading.Lock()
+
+
+def _file(name):
+    return os.path.join(paths.data_dir(), name)
+
+
+def load(name, default):
+    try:
+        with open(_file(name), encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, type(default)) else default
+    except (OSError, ValueError):
+        return default
+
+
+def save(name, data):
+    with _lock:
+        tmp = _file(name) + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=1, sort_keys=True)
+        os.replace(tmp, _file(name))
+
+
+def settings():
+    s = dict(DEFAULTS)
+    s.update(load("settings.json", {}))
+    s["options"] = dict(DEFAULTS["options"], **s.get("options", {}))
+    return s
+
+
+def set_settings(changes):
+    s = settings()
+    for k, v in (changes or {}).items():
+        if k in DEFAULTS:
+            s[k] = v
+    save("settings.json", s)
+    return s
+
+
+def devices():
+    return load("devices.json", [])
+
+
+def remember_device(serial, brand, model, ip):
+    import time
+    devs = [d for d in devices() if d.get("serial") != serial]
+    devs.insert(0, {"serial": serial, "brand": brand, "model": model, "ip": ip,
+                    "cleaned": time.strftime("%Y-%m-%d"), "status": "All Still Off"})
+    save("devices.json", devs)
+    return devs
+
+
+def set_device_status(serial, status):
+    devs = devices()
+    for d in devs:
+        if d.get("serial") == serial:
+            d["status"] = status
+    save("devices.json", devs)
+
+
+def forget_device(serial):
+    save("devices.json", [d for d in devices() if d.get("serial") != serial])
+
+
+def profiles():
+    return load("profiles.json", {})
+
+
+def save_profile(name, options):
+    p = profiles()
+    p[name] = options
+    save("profiles.json", p)
+    return p

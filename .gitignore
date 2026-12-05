@@ -1,0 +1,6 @@
+# Build output, logs and scratch files only
+dist/
+build/
+*.spec
+__pycache__/
+*.pyc
