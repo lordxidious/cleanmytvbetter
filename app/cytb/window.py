@@ -1,5 +1,7 @@
-"""The app window's size: it opens at the size the screens were designed for, centered on the main screen,
-never bigger than the screen, and can be made bigger but never smaller."""
+"""The app window's size: one fixed size, the size the screens were designed for, centered on the main screen.
+It cannot be made bigger or smaller, and has no Maximize (pywebview's resizable=False: a fixed border, no Maximize
+box). The fixed border is thinner than a resizable one, so once the page is open the window is corrected until the
+page inside is exactly PAGE."""
 PAGE = (960, 680)           # the designed page size: every screen shows whole at this size
 FRAME = (16, 39)            # a Windows 11 window's border and title bar around the page
 SIZE = (PAGE[0] + FRAME[0], PAGE[1] + FRAME[1])
@@ -22,7 +24,18 @@ def window_options(webview):
     except Exception:  # noqa: BLE001 - older pywebview: it centers the window itself
         main, screen = None, None
     size, smallest = fit(screen)
-    opts = {"width": size[0], "height": size[1], "min_size": smallest}
+    opts = {"width": size[0], "height": size[1], "resizable": False}
     if main is not None:
         opts["screen"] = main
     return opts
+
+
+def correction(size, inner):
+    """The window size that makes the page inside exactly PAGE, from the page's measured inner size; None if right."""
+    try:
+        w, h = int(inner[0]), int(inner[1])
+    except (TypeError, ValueError, IndexError):
+        return None
+    if w <= 0 or h <= 0 or (w, h) == PAGE:
+        return None
+    return size[0] + PAGE[0] - w, size[1] + PAGE[1] - h

@@ -43,6 +43,7 @@ Implemented and passing their tests here against a stand-in TV, but not yet run 
 - adb runs in its own folder, so its background server no longer stops the app's folder from being deleted
 - Remote: on a streaming box, Volume and Mute hide when the box sees no TV over HDMI-CEC, and otherwise the first press asks Did The Volume Change?; No hides them for that TV
 - App Manager and every list: a dark scrollbar, with a gap before the switches
+- The window is one fixed size and cannot be made bigger or smaller; the page inside is exactly 960 x 680
 - Live view stops when the window closes, so its helper on the TV and its adb end with the app
 - adb-trace.txt, live-server.txt and cec.txt in the logs folder, for finding faults on a real TV
 - The builder leaves out cryptography and setuptools, which the app never uses, removing four build warnings
