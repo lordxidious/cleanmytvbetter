@@ -7,9 +7,11 @@ import time
 import urllib.request
 import json
 
-from . import ai, engine, guards, launcher, lists, paths, prefs, scan, schedule, tools_setup
+from . import ai, cec, engine, guards, launcher, lists, paths, prefs, scan, schedule, tools_setup
 from .adb import Adb
 from .jobs import Jobs
+from .live import LIVE
+from . import trace
 from .version import APP_VERSION
 
 REPO_URL = "https://github.com/lordxidious/cleanmytvbetter"
@@ -78,7 +80,10 @@ class Api:
 
     # ---------- connect ----------
     def scan(self, _):
-        self.jobs.start("scan", lambda job: {"ip": scan.local_ipv4(), "found": scan.find_tvs()})
+        def run(job):
+            nets, found = scan.find_all(tools_setup.adb_path())
+            return {"ip": nets[0] if nets else "", "nets": nets, "found": found}
+        self.jobs.start("scan", run)
         return True
 
     def connect(self, a):
@@ -87,6 +92,8 @@ class Api:
             raise ValueError("Not An IP Address")
         target = ip if ":" in ip else ip + ":5555"
         self._adb("").connect(target)
+        if target != self.target:
+            self.tv = {}                 # another TV: read its details again
         self.target = target
         return {"target": target, "state": self._adb().state()}
 
@@ -103,7 +110,11 @@ class Api:
             brand = adb.getprop("ro.product.manufacturer")
             self.tv = {"brand": brand, "model": adb.getprop("ro.product.model"),
                        "sdk": adb.getprop("ro.build.version.sdk"), "target": self.target,
-                       "fire": brand.lower() in FIRE_BRANDS}
+                       "fire": brand.lower() in FIRE_BRANDS,
+                       # A streaming box (HDMI playback device) has fixed volume: the TV's volume goes over HDMI-CEC.
+                       # Older Android: ro.hdmi.device_type=4. Android 12 and newer: ro.hdmi.cec_device_types=playback_device.
+                       "box": "4" in adb.getprop("ro.hdmi.device_type").replace(" ", "").split(",")
+                              or "playback_device" in adb.getprop("ro.hdmi.cec_device_types").replace(" ", "").split(",")}
         return {"state": st, "tv": self.tv}
 
     # ---------- options and review ----------
@@ -214,15 +225,110 @@ class Api:
 
     # ---------- remote ----------
     KEYS = {"up": 19, "down": 20, "left": 21, "right": 22, "ok": 23, "back": 4, "home": 3, "play": 85,
-            "power": 26, "volup": 24, "voldown": 25, "mute": 164, "settings": 176}
+            "power": 26, "delete": 67}
+    VOLUME = {"volup": 1, "voldown": -1}
+    LEVEL_RE = re.compile(r"volume is (\d+) in range \[(\d+)\.\.(\d+)\]")
+
+    def _volume(self, adb, args):
+        """The TV's media volume, through the media session service (Android 10 and newer has cmd media_session;
+        older systems have the media command). (ok, output)."""
+        for cmd in ("cmd media_session volume", "media volume"):
+            rc, out = adb.shell("%s %s" % (cmd, args), timeout=10)
+            if rc == 0 and "Unknown" not in out and "not found" not in out and "inaccessible" not in out:
+                return True, out
+        return False, ""
+
+    def _cec_volume(self, adb):
+        """On a box, turn on sending volume to the TV over HDMI-CEC (once per connection), so the app's volume keys
+        reach the TV whatever the remote is set to. Older Android: the global setting; Android 12+: the CEC setting."""
+        if self.tv.get("cec_volume"):
+            return
+        adb.shell("settings put global hdmi_control_volume_control_enabled 1", timeout=10)
+        adb.shell("cmd hdmi_control cec_setting set volume_control_enabled 1", timeout=10)
+        self.tv["cec_volume"] = True
+        # The box's own HDMI-CEC report: whether it sees the TV over CEC, which TV, and how volume is routed.
+        rc, out = adb.shell("dumpsys hdmi_control", timeout=15)
+        trace.save("cec.txt", out)
+
+    def _level(self, adb):
+        """(level, lowest, highest) of the TV's media volume, or None."""
+        ok, out = self._volume(adb, "--stream 3 --get")
+        m = self.LEVEL_RE.search(out) if ok else None
+        return tuple(int(g) for g in m.groups()) if m else None
 
     def key(self, a):
-        return self._adb().key(self.KEYS[a["key"]])
+        k = a["key"]
+        adb = self._adb()
+        if k in self.VOLUME:
+            # Every device: the volume key first (a box passes it to the TV over HDMI-CEC, a TV changes its speakers).
+            # On a TV, check the level moved; if it did not, set it one step directly (some TVs ignore injected keys).
+            if self.tv.get("box"):
+                self._cec_volume(adb)
+                return adb.key(24 if k == "volup" else 25)
+            before = self._level(adb)
+            sent = adb.key(24 if k == "volup" else 25)
+            if not before:
+                return sent
+            v, lo, hi = before
+            n = max(lo, min(hi, v + self.VOLUME[k]))
+            after = self._level(adb)
+            if n == v or (after and after[0] != v):
+                return True
+            return self._volume(adb, "--show --stream 3 --set %d" % n)[0]
+        if k == "mute" and self.tv.get("box"):
+            self._cec_volume(adb)
+            return adb.key(164)
+        if k == "mute" and not self._level(adb):
+            return adb.key(164)
+        if k == "mute":
+            ok, out = self._volume(adb, "--stream 3 --get")
+            m = re.search(r"volume is (\d+)", out)
+            if not ok or not m:
+                return False
+            if int(m.group(1)) > 0:
+                self.muted_level = int(m.group(1))
+                return self._volume(adb, "--show --stream 3 --set 0")[0]
+            return self._volume(adb, "--show --stream 3 --set %d" % (getattr(self, "muted_level", 0) or 5))[0]
+        if k == "settings":
+            return adb.shell("am start -a android.settings.SETTINGS", timeout=10)[0] == 0
+        if k == "clear":
+            return adb.shell("input keyevent 123 " + " ".join(["67"] * 60), timeout=20)[0] == 0
+        return adb.key(self.KEYS[k])
 
     def text(self, a):
         t = str(a.get("text", ""))[:200]
         safe = re.sub(r"[^A-Za-z0-9 @._-]", "", t).replace(" ", "%s")
         return self._adb().shell("input text '%s'" % safe)[0] == 0 if safe else False
+
+    def remote_info(self, _):
+        """How the Remote page shows Volume and Mute: "show", "hide" (a box whose TV cannot take volume, or answered
+        No), or "ask" (a box whose report cannot tell: ask Did The Volume Change? after the first press)."""
+        if not self.tv.get("box"):
+            return {"volume": "show"}
+        answer = prefs.volume_answers().get(self.target)
+        if answer:
+            return {"volume": "show" if answer == "yes" else "hide"}
+        if "cec" not in self.tv:
+            rc, out = self._adb().shell("dumpsys hdmi_control", timeout=15)
+            trace.save("cec.txt", out)
+            self.tv["cec"] = cec.tv_volume(out) if rc == 0 else "unknown"
+        return {"volume": {"none": "hide", "yes": "show"}.get(self.tv["cec"], "ask")}
+
+    def volume_answer(self, a):
+        """The answer to Did The Volume Change?, kept for this TV."""
+        answer = "yes" if a.get("changed") else "no"
+        prefs.set_volume_answer(self.target, answer)
+        return {"volume": "show" if answer == "yes" else "hide"}
+
+    def live_note(self, a):
+        """A Live view problem seen by the window, written to the adb trace."""
+        trace.note("live view (window): " + str(a.get("text", ""))[:300])
+        return True
+
+    def live_stop(self, _):
+        """Stop real-time Live view (the window left the Remote page)."""
+        LIVE.stop()
+        return True
 
     def screen(self, _):
         png = self._adb().screencap()

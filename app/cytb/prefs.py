@@ -11,7 +11,7 @@ DEFAULTS = {
     "options": {"launcher": "cleanyourtv", "ads": True, "telemetry": True, "preinstalled": False,
                 "adguard_dns": True},
 }
-_lock = threading.Lock()
+_lock = threading.RLock()   # held for each whole read-change-write, so two saves at once never lose a change
 
 
 def _file(name):
@@ -19,8 +19,9 @@ def _file(name):
 
 
 def load(name, default):
+    # Under the lock too: on Windows a file being read cannot be replaced, and a read during a replace fails.
     try:
-        with open(_file(name), encoding="utf-8") as f:
+        with _lock, open(_file(name), encoding="utf-8") as f:
             data = json.load(f)
         return data if isinstance(data, type(default)) else default
     except (OSError, ValueError):
@@ -43,12 +44,13 @@ def settings():
 
 
 def set_settings(changes):
-    s = settings()
-    for k, v in (changes or {}).items():
-        if k in DEFAULTS:
-            s[k] = v
-    save("settings.json", s)
-    return s
+    with _lock:
+        s = settings()
+        for k, v in (changes or {}).items():
+            if k in DEFAULTS:
+                s[k] = v
+        save("settings.json", s)
+        return s
 
 
 def devices():
@@ -56,24 +58,42 @@ def devices():
 
 
 def remember_device(serial, brand, model, ip):
-    import time
-    devs = [d for d in devices() if d.get("serial") != serial]
-    devs.insert(0, {"serial": serial, "brand": brand, "model": model, "ip": ip,
-                    "cleaned": time.strftime("%Y-%m-%d"), "status": "All Still Off"})
-    save("devices.json", devs)
-    return devs
+    with _lock:
+        import time
+        devs = [d for d in devices() if d.get("serial") != serial]
+        devs.insert(0, {"serial": serial, "brand": brand, "model": model, "ip": ip,
+                        "cleaned": time.strftime("%Y-%m-%d"), "status": "All Still Off"})
+        save("devices.json", devs)
+        return devs
 
 
 def set_device_status(serial, status):
-    devs = devices()
-    for d in devs:
-        if d.get("serial") == serial:
-            d["status"] = status
-    save("devices.json", devs)
+    with _lock:
+        devs = devices()
+        for d in devs:
+            if d.get("serial") == serial:
+                d["status"] = status
+        save("devices.json", devs)
 
 
 def forget_device(serial):
-    save("devices.json", [d for d in devices() if d.get("serial") != serial])
+    with _lock:
+        save("devices.json", [d for d in devices() if d.get("serial") != serial])
+        answers = volume_answers()
+        if answers.pop(serial, None) is not None:
+            save("volume.json", answers)
+
+
+def volume_answers():
+    """{serial: "yes" or "no"}: the answer to Did The Volume Change? for each streaming box."""
+    return load("volume.json", {})
+
+
+def set_volume_answer(serial, answer):
+    with _lock:
+        answers = volume_answers()
+        answers[serial] = answer
+        save("volume.json", answers)
 
 
 def profiles():
@@ -81,7 +101,8 @@ def profiles():
 
 
 def save_profile(name, options):
-    p = profiles()
-    p[name] = options
-    save("profiles.json", p)
-    return p
+    with _lock:
+        p = profiles()
+        p[name] = options
+        save("profiles.json", p)
+        return p

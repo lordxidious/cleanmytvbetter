@@ -48,7 +48,8 @@ select.field{appearance:none;padding-right:32px;background-image:linear-gradient
 .tg:after{content:"";position:absolute;left:3px;top:3px;width:11px;height:11px;border-radius:50%;background:#c8c8c8}
 .tg.on{background:#4cc2ff;border-color:#4cc2ff}.tg.on:after{left:auto;right:3px;top:2.5px;width:12px;height:12px;background:#00243a}
 .dis{opacity:.38;pointer-events:none}
-.list{overflow-y:auto;min-height:0;flex:1}
+.list{overflow-y:auto;min-height:0;flex:1;padding-right:14px}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}::-webkit-scrollbar-thumb{background:#3d3d3d;border-radius:4px}::-webkit-scrollbar-thumb:hover{background:#505050}::-webkit-scrollbar-button{display:none;width:0;height:0}
 .li{display:flex;align-items:center;height:40px;font-size:13.5px;flex-shrink:0}
 .li .nm{width:240px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .li .pk{flex:1;color:#8a8a8a;font-size:12.5px;font-family:"Cascadia Mono",Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:16px}
@@ -62,7 +63,7 @@ select.field{appearance:none;padding-right:32px;background-image:linear-gradient
 .card small{font-size:12px;color:#a8a8a8}.cv{font-size:28px;font-weight:600;line-height:36px}.pct{font-size:44px;font-weight:700;line-height:48px}.cs{font-size:12px;color:#8a8a8a}
 .rem2{display:flex;gap:40px;align-items:center;margin-top:4px}
 .tvs{width:352px;height:198px;border-radius:6px;background:#111;border:1px solid #363636;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#5a5a5a;font-size:12px}
-.tvs img{width:100%;height:100%;object-fit:contain}
+.tvs img,.tvs canvas{width:100%;height:100%;object-fit:contain}
 .tvcap{font-size:12px;color:#a8a8a8;margin-top:8px;display:flex;align-items:center;gap:6px}
 .livedot{width:8px;height:8px;border-radius:50%;background:#6ccb5f;display:inline-block}
 .dpad{width:184px;height:184px;border-radius:50%;background:#2b2b2b;border:1px solid #363636;position:relative}
@@ -94,7 +95,11 @@ select.field{appearance:none;padding-right:32px;background-image:linear-gradient
 <div class="foot"><span class="note left" id="logpath"></span><button class="btn" id="b-setup">Install</button><button class="btn p" id="n-setup" disabled>Next</button></div></div>
 
 <!-- CONNECT -->
-<div class="page" id="p-connect"><h1>Connect TV</h1><div class="sub">Scans your network for a TV or box with USB debugging or Wireless Debugging turned on.</div>
+<div class="page" id="p-connect"><h1>Connect TV</h1><div class="sub" id="c-sub">Turn on debugging on the TV first. Then press Debugging Is On.</div>
+<div id="c-prep">
+<div class="row"><span class="k">TV Type</span><span class="v"><select class="field" id="c-type" style="width:220px"><option value="google">Google TV</option><option value="android">Android TV</option><option value="fire">Fire TV</option></select></span></div>
+<div class="sec">Turn On Debugging On The TV</div><div id="c-steps"></div></div>
+<div id="c-live" style="display:none">
 <div class="row"><span class="k">Network Scanned</span><span class="v" id="c-net">Not Scanned Yet</span></div>
 <div class="row"><span class="k">TV Found</span><span class="v" id="c-found">None Yet</span></div>
 <div class="row"><span class="k">Status</span><span class="v" id="c-status">Waiting For A Scan</span></div>
@@ -103,9 +108,9 @@ select.field{appearance:none;padding-right:32px;background-image:linear-gradient
 <div class="row" style="height:48px"><span class="k">IP Address</span><span class="v"><input class="field" id="c-ip" style="width:240px" placeholder="192.168.1.50"><button class="btn" id="b-conn">Connect</button></span></div>
 <div class="row" style="height:48px"><span class="k">Pairing Address</span><span class="v"><input class="field" id="c-pair" style="width:240px" placeholder="192.168.1.50:37215"></span></div>
 <div class="row" style="height:56px"><span class="k">Pairing Code</span><span class="v"><span class="code" id="c-code"></span><button class="btn" id="b-pair">Pair</button></span></div></div>
-<div class="row" id="c-model-row"><span class="k">Brand / Model</span><span class="v m" id="c-model">Shown After The TV Allows The Connection</span></div>
+<div class="row" id="c-model-row"><span class="k">Brand / Model</span><span class="v m" id="c-model">Shown After The TV Allows The Connection</span></div></div>
 <div class="err" id="e-connect"></div>
-<div class="foot"><button class="btn left" id="b-manual">Enter IP Manually</button><button class="btn" data-go="setup">Back</button><button class="btn" id="b-scan">Scan Again</button><button class="btn p" id="n-connect" disabled>Next</button></div></div>
+<div class="foot"><button class="btn left" id="b-manual">Enter IP Manually</button><button class="btn" data-go="setup">Back</button><button class="btn" id="b-scan" style="display:none">Scan Again</button><button class="btn p" id="b-ready">Debugging Is On</button><button class="btn p" id="n-connect" disabled style="display:none">Next</button></div></div>
 
 <!-- OPTIONS -->
 <div class="page" id="p-options"><h1>Options</h1><div class="sub">Choose how your TV looks and what gets turned off. Every change can be undone.</div>
@@ -156,7 +161,8 @@ select.field{appearance:none;padding-right:32px;background-image:linear-gradient
 <div class="rem2"><div><div class="tvs" id="r-screen">No Picture Yet</div><div class="tvcap"><span class="livedot"></span><span class="g">Live</span><span id="r-cap"></span></div></div>
 <div class="dpad"><span class="u" data-key="up">&#9650;</span><span class="d" data-key="down">&#9660;</span><span class="l" data-key="left">&#9664;</span><span class="r" data-key="right">&#9654;</span><span class="okb" data-key="ok">OK</span></div></div>
 <div class="rgrid4"><span class="rb" data-key="back">Back</span><span class="rb" data-key="home">Home</span><span class="rb" data-key="play">Play / Pause</span><span class="rb" data-key="power">Power</span><span class="rb" data-key="volup">Volume +</span><span class="rb" data-key="voldown">Volume –</span><span class="rb" data-key="mute">Mute</span><span class="rb" data-key="settings">Settings</span></div>
-<div class="row" style="height:48px;margin-top:12px"><span class="k">Type On TV</span><span class="v"><input class="field" id="r-text" style="width:300px" placeholder="Text To Send To The TV"><button class="btn" id="b-send">Send</button></span></div></div>
+<div class="row" id="r-ask" style="height:48px;margin-top:12px;display:none"><span class="k">Did The Volume Change?</span><span class="v"><button class="btn" id="b-vol-yes" style="min-width:72px">Yes</button><button class="btn" id="b-vol-no" style="min-width:72px">No</button></span></div>
+<div class="row" style="height:48px;margin-top:12px"><span class="k">Type On TV</span><span class="v"><input class="field" id="r-text" style="width:220px" placeholder="Text To Send To The TV"><button class="btn" id="b-send" style="min-width:72px">Send</button><button class="btn" data-key="delete" style="min-width:72px">Delete</button><button class="btn" data-key="clear" style="min-width:72px">Clear</button></span></div></div>
 
 <!-- INSTALL APPS -->
 <div class="page" id="p-install"><h1>Install Apps</h1><div class="sub">Drop app files (APK) here to install them on the connected TV.</div>
@@ -228,7 +234,7 @@ $("rail").innerHTML=h;}
 $("rail").addEventListener("click",e=>{const n=e.target.closest("[data-nav]");if(n&&n.dataset.nav)go(n.dataset.nav);if(e.target.id==="a-link")call("open_repo").catch(()=>{});});
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)go(g.dataset.go);});
 let timers=[];
-function go(p){if(p!=="licenses")S.last=p;S.page=p;timers.forEach(clearInterval);timers=[];document.querySelectorAll(".page").forEach(x=>x.classList.toggle("on",x.id==="p-"+p));rail();(ENTER[p]||(()=>{}))();}
+function go(p){if(S.page==="remote"&&p!=="remote")liveStop();if(p!=="licenses")S.last=p;S.page=p;timers.forEach(clearInterval);timers=[];document.querySelectorAll(".page").forEach(x=>x.classList.toggle("on",x.id==="p-"+p));rail();(ENTER[p]||(()=>{}))();}
 function fmtMB(b){return (b/1048576).toFixed(1)+" MB";}
 function bar(el,p){if(!p){el.innerHTML="";return;}const pct=p.total?Math.floor(p.done*100/p.total):0;
 el.innerHTML=`<div class="dl"><div class="dlbar"><i style="width:${pct}%"></i></div><div class="dlinfo"><span>${fmtMB(p.done)} of ${p.total?fmtMB(p.total):"?"}</span><span>${(p.speed/1048576).toFixed(1)} MB/s&nbsp;&nbsp;·&nbsp;&nbsp;${pct}%</span></div></div>`;}
@@ -253,7 +259,7 @@ function codeBoxes(){$("c-code").innerHTML=Array.from({length:6},()=>'<input cla
 $("c-code").querySelectorAll("input").forEach((b,i,all)=>b.oninput=()=>{b.value=b.value.replace(/\D/g,"");if(b.value&&all[i+1])all[i+1].focus();});}
 async function scan(){$("e-connect").textContent="";$("c-status").innerHTML='<span class="b">Scanning</span>';$("b-scan").disabled=true;
 try{await call("scan");const j=await watch(()=>{});$("b-scan").disabled=false;if(j.status!=="done")throw new Error(j.error);
-const r=j.result;$("c-net").textContent=r.ip?r.ip.replace(/\.\d+$/,".1")+" – "+r.ip.replace(/\.\d+$/,".254"):"No Network";
+const r=j.result;$("c-net").textContent=(r.nets&&r.nets.length)?r.nets.map(n=>n.replace(/\.\d+$/,".0/24")).join(", ")+" · Wireless Debugging":"No Network";
 if(r.found.length===1){$("c-found").innerHTML=`<span class="g">${esc(r.found[0])}</span>`;await connect(r.found[0]);}
 else{$("c-found").innerHTML=r.found.length?`<span class="y">${esc(r.found.join(", "))}</span>`:'<span class="y">None Found</span>';
 $("c-status").innerHTML='<span class="y">Enter The TV\'s IP Address</span>';$("c-manual").style.display="";}}
@@ -267,7 +273,15 @@ $("c-status").innerHTML='<span class="g">Connected And Allowed</span>';$("c-mode
 $("n-connect").disabled=false;S.done.add("connect");rail();}
 else if(left<=0){clearInterval(t);$("c-allow").style.display="none";$("c-status").innerHTML='<span class="r">The TV Did Not Allow The Connection</span>';}
 else $("c-status").innerHTML=`<span class="y">Waiting For Allow On The TV · ${m}:${s} Left</span>`;},2000);timers.push(t);}
-$("b-scan").onclick=scan;$("b-manual").onclick=()=>{$("c-manual").style.display="";};
+const DEBUG_STEPS={google:["Settings, System, About","Select Android TV OS Build Seven Times","Back To System, Developer Options","Turn On USB Debugging"],
+android:["Settings, Device Preferences, About","Select Build Seven Times","Back To Device Preferences, Developer Options","Turn On USB Debugging"],
+fire:["Settings, My Fire TV, Developer Options","If Missing: My Fire TV, About, Select The Device Name Seven Times","Turn On ADB Debugging"]};
+function stepsRender(){$("c-steps").innerHTML=DEBUG_STEPS[$("c-type").value].map((t,i)=>`<div class="row"><span class="k">Step ${i+1}</span><span class="v">${t}</span></div>`).join("");}
+$("c-type").onchange=stepsRender;
+function liveView(){$("c-prep").style.display="none";$("c-live").style.display="";$("b-ready").style.display="none";$("b-scan").style.display="";$("n-connect").style.display="";
+$("c-sub").textContent="Scans your network for a TV or box with USB debugging or Wireless Debugging turned on.";}
+$("b-ready").onclick=()=>{liveView();scan();};
+$("b-scan").onclick=scan;$("b-manual").onclick=()=>{liveView();$("c-manual").style.display="";};
 $("b-conn").onclick=()=>connect($("c-ip").value.trim());
 $("b-pair").onclick=async()=>{const code=[...$("c-code").querySelectorAll("input")].map(b=>b.value).join("");$("e-connect").textContent="";
 try{const r=await call("pair",{address:$("c-pair").value.trim(),code});if(!r.paired)throw new Error("Pairing Failed. Check The Code On The TV.");await connect($("c-pair").value.trim().split(":")[0]);}catch(e){$("e-connect").textContent=e.message;}};
@@ -345,9 +359,54 @@ $("a-list").addEventListener("click",async e=>{const t=e.target.closest(".tg");i
 try{const r=await call("app_toggle",{pkg:a.pkg,on:!a.on});if(r.ok){a.on=!a.on;a.by_you=!a.on;a.failed=false;}else{a.failed=true;$("e-apps").textContent=`${a.pkg}: ${r.detail}`;}}catch(err){$("e-apps").textContent=err.message;}appsRender();});
 
 /* ---------- remote ---------- */
-document.querySelector("#p-remote").addEventListener("click",e=>{const k=e.target.closest("[data-key]");if(k)call("key",{key:k.dataset.key}).catch(()=>{});});
+document.querySelector("#p-remote").addEventListener("click",e=>{const k=e.target.closest("[data-key]");if(!k)return;call("key",{key:k.dataset.key}).catch(()=>{});
+if(S.vol==="ask"&&VOL_KEYS.includes(k.dataset.key))$("r-ask").style.display="";});
+/* Volume and Mute: shown, hidden (a box whose TV cannot take volume over HDMI-CEC, or answered No), or asked about once. */
+const VOL_KEYS=["volup","voldown","mute"];
+function volApply(v){S.vol=v;VOL_KEYS.forEach(k=>document.querySelector(`#p-remote [data-key='${k}']`).style.display=v==="hide"?"none":"");if(v!=="ask")$("r-ask").style.display="none";}
+async function volAnswer(changed){try{volApply((await call("volume_answer",{changed})).volume);}catch(e){}}
+$("b-vol-yes").onclick=()=>volAnswer(true);$("b-vol-no").onclick=()=>volAnswer(false);
 $("b-send").onclick=()=>{call("text",{text:$("r-text").value}).catch(()=>{});$("r-text").value="";};
-async function shot(){try{const d=await call("screen");if(d)$("r-screen").innerHTML=`<img src="${d}" alt="">`;}catch(e){}}
+/* Real-time Live view: the app relays scrcpy's H.264 stream from the TV; the window decodes it with WebCodecs.
+   Stream: 12 bytes codec meta (u32 codec id, width, height), then packets with a 12-byte header
+   (u32 high word: bit 31 config packet, bit 30 key frame; u32 low PTS; u32 size). If it cannot start: screenshots every 2 s. */
+const LIVE_FPS=60;let LV=null;
+function shotsStart(){$("r-cap").textContent=` · ${S.tv.brand||""} ${S.tv.model||""} · Updates Every 2 s`;shot();timers.push(setInterval(shot,2000));}
+function liveEnd(me){try{me.ac.abort();}catch(e){}try{if(me.dec&&me.dec.state!=="closed")me.dec.close();}catch(e){}}
+function liveStop(){const me=LV;if(!me)return;LV=null;liveEnd(me);call("live_stop").catch(()=>{});}
+function avcCodec(cfg){for(let i=0;i+7<cfg.length;i++){if(cfg[i]===0&&cfg[i+1]===0&&cfg[i+2]===1&&(cfg[i+3]&31)===7){
+const h=n=>n.toString(16).padStart(2,"0").toUpperCase();return "avc1."+h(cfg[i+4])+h(cfg[i+5])+h(cfg[i+6]);}}return "avc1.640028";}
+async function liveStart(){
+if(!("VideoDecoder" in window)||!("EncodedVideoChunk" in window)){shotsStart();return;}
+const me={ac:new AbortController(),dec:null};LV=me;let shown=false;
+try{
+const r=await fetch("/live",{headers:{"X-Token":TOKEN},signal:me.ac.signal});if(!r.ok)throw new Error("no stream");
+const rd=r.body.getReader();let buf=new Uint8Array(0);
+const need=async n=>{while(buf.length<n){const {value,done}=await rd.read();if(done)throw new Error("ended");
+const b=new Uint8Array(buf.length+value.length);b.set(buf);b.set(value,buf.length);buf=b;}const out=buf.slice(0,n);buf=buf.subarray(n);return out;};
+const meta=new DataView((await need(12)).buffer);if(meta.getUint32(0)!==0x68323634)throw new Error("not h264");
+const cv=document.createElement("canvas");cv.width=meta.getUint32(4);cv.height=meta.getUint32(8);const ctx=cv.getContext("2d");
+let config=null,ts=0,waitKey=true;
+const draw=f=>{if(LV!==me){f.close();return;}if(cv.width!==f.displayWidth||cv.height!==f.displayHeight){cv.width=f.displayWidth;cv.height=f.displayHeight;}
+ctx.drawImage(f,0,0);f.close();if(!cv.isConnected){$("r-screen").innerHTML="";$("r-screen").appendChild(cv);}
+if(!shown){shown=true;me.shown=true;
+$("r-cap").textContent=` · ${S.tv.brand||""} ${S.tv.model||""} · ${LIVE_FPS} FPS`;}};
+/* A decoder that fails is replaced, and the picture carries on from the next full frame (the TV sends one every second). */
+const fresh=()=>{try{if(me.dec&&me.dec.state!=="closed")me.dec.close();}catch(e){}waitKey=true;
+me.dec=new VideoDecoder({output:draw,error:e=>{call("live_note",{text:"decoder error: "+(e&&e.message||e)}).catch(()=>{});}});};
+fresh();
+while(LV===me){
+const h=new DataView((await need(12)).buffer);const hi=h.getUint32(0),data=await need(h.getUint32(8));
+if(hi&0x80000000){config=data;continue;}
+const key=(hi&0x40000000)!==0;
+if(me.dec.state==="closed")fresh();
+if(waitKey){if(!key||!config)continue;me.dec.configure({codec:avcCodec(config),optimizeForLatency:true});waitKey=false;}
+let d=data;if(key&&config){d=new Uint8Array(config.length+data.length);d.set(config);d.set(data,config.length);}
+try{me.dec.decode(new EncodedVideoChunk({type:key?"key":"delta",timestamp:ts,data:d}));}catch(e){call("live_note",{text:"decode failed: "+e.message}).catch(()=>{});fresh();}
+ts+=Math.round(1e6/LIVE_FPS);}
+}catch(e){if(LV===me)call("live_note",{text:"stream ended: "+(e&&e.message||e)}).catch(()=>{});}
+if(LV===me){LV=null;liveEnd(me);call("live_stop").catch(()=>{});if(S.page==="remote")shotsStart();}}
+async function shot(){const live=()=>LV&&LV.shown;if(live())return;try{const d=await call("screen");if(d&&!live())$("r-screen").innerHTML=`<img src="${d}" alt="">`;}catch(e){}}
 
 /* ---------- install ---------- */
 async function installsRender(){const rows=await call("install_list");
@@ -387,8 +446,8 @@ if(u.latest!==u.current&&u.url){$("t-ver").innerHTML=`${esc(u.current)} · <span
 /* ---------- licenses ---------- */
 $("b-licback").onclick=()=>go(S.last||"setup");$("b-licfiles").onclick=()=>call("open_licenses").catch(()=>{});
 
-const ENTER={setup:setupRefresh,connect:()=>{codeBoxes();if(!S.tv.target)scan();},options:()=>{profilesRender();optsRender();},review:reviewRender,
-clean:cleanReady,apps:appsLoad,remote:()=>{$("r-cap").textContent=` · ${S.tv.brand||""} ${S.tv.model||""} · Updates Every 2 s`;shot();timers.push(setInterval(shot,2000));},
+const ENTER={setup:setupRefresh,connect:()=>{codeBoxes();stepsRender();if(S.tv.target)liveView();},options:()=>{profilesRender();optsRender();},review:reviewRender,
+clean:cleanReady,apps:appsLoad,remote:()=>{$("r-cap").textContent=` · ${S.tv.brand||""} ${S.tv.model||""}`;$("r-ask").style.display="none";call("remote_info").then(r=>volApply(r.volume)).catch(()=>volApply("show"));shot();liveStart();},
 install:()=>{installsRender();timers.push(setInterval(installsRender,1500));},devices:devicesLoad,
 settings:async()=>{setRender();updRender();try{const s=await call("setup_status");$("t-models").textContent=s.lists.installed?`${s.lists.models} Models`:"Not Downloaded";}catch(e){}}};
 async function onStart(){const s=S.info.settings;

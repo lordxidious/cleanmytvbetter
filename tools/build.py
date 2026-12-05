@@ -36,8 +36,10 @@ PYINSTALLER_SPEC = "pyinstaller==6.22.3"
 # Files the app reads at run time, relative to the repo folder, packed at the same relative folder. paths.resource()
 # and the server look for them under sys._MEIPASS. Without any of them the app is broken, so the build stops.
 LAUNCHER_APK = os.path.join("platforms", "android", "cleanyourtv-launcher.apk")
+LIVE_SERVER = os.path.join("platforms", "android", "scrcpy-server-v3.3.4")   # scrcpy's server, committed prebuilt
 LICENSE_DIR = "licenses"
-DATA_FILES = [os.path.join(APP, "ui", "dashboard.html"), LAUNCHER_APK, "LICENSE"]
+EXCLUDE = ["cryptography", "setuptools", "pkg_resources"]
+DATA_FILES = [os.path.join(APP, "ui", "dashboard.html"), LAUNCHER_APK, LIVE_SERVER, "LICENSE"]
 
 
 def license_files(root=ROOT):
@@ -73,6 +75,12 @@ def build_command(version, data, with_icon, platform="windows"):
     else:
         cmd = [sys.executable, "-m", "PyInstaller", "--onefile"]
     cmd += ["--noconfirm", "--clean", "--name", "%s %s" % (NAME, version), "--paths", APP]
+    # Not used by the app, only reached through other packages, and the cause of build warnings:
+    # cryptography only for pywebview's SSL mode, which the app does not use (python3t.dll warning);
+    # setuptools only for cffi's compile-time helpers, never for the runtime loading clr_loader does
+    # (the importlib_resources.trees warning comes from setuptools' vendored copy).
+    for mod in EXCLUDE:
+        cmd += ["--exclude-module", mod]
     if with_icon and platform != "linux":
         cmd += ["--icon", ICON]
     for path in data:

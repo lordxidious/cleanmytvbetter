@@ -45,7 +45,8 @@ class App:
         shutil.copytree(FIXTURES, lists)
         shutil.copytree(FIXTURES, os.path.join(home, ".cleanyourtvbetter", "cleanyourtv", "examples"))
         adb = os.path.join(HERE, "fake_adb.cmd" if os.name == "nt" else "fake_adb")
-        env = dict(os.environ, CYTB_ADB=adb, CYTB_FAKE_STATE=self.state_path, CYTB_PY=sys.executable,
+        schtasks = os.path.join(HERE, "fake_schtasks.cmd" if os.name == "nt" else "fake_schtasks")
+        env = dict(os.environ, CYTB_ADB=adb, CYTB_FAKE_STATE=self.state_path, CYTB_PY=sys.executable, CYTB_SCHTASKS=schtasks,
                    LOCALAPPDATA=home, HOME=home, PYTHONIOENCODING="utf-8")
         self.proc = subprocess.Popen([sys.executable, APP, "--no-window"], cwd=ROOT, env=env, stdout=subprocess.PIPE,
                                      stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True)
@@ -64,14 +65,19 @@ class App:
             raise RuntimeError("the app server did not start")
 
     def tv(self):
-        with open(self.state_path, encoding="utf-8") as f:
-            return json.load(f)
+        # The stand-in TV's state, read under the same lock the stand-in writes it with (Windows cannot read a
+        # file while it is being replaced).
+        import fake_adb
+        with fake_adb.locked(self.state_path):
+            with open(self.state_path, encoding="utf-8") as f:
+                return json.load(f)
 
     def set_tv(self, change):
-        st = self.tv()
-        change(st)
-        with open(self.state_path, "w", encoding="utf-8") as f:
-            json.dump(st, f)
+        import fake_adb
+        with fake_adb.locked(self.state_path):
+            st = fake_adb.load(self.state_path)
+            change(st)
+            fake_adb.save(self.state_path, st)
 
     def stop(self):
         if self.proc.poll() is None:
@@ -106,7 +112,6 @@ def session(state=None):
 def connect(page, ip="192.168.1.50"):
     """Setup, then Connect TV with the IP typed in, as the owner does when the scan finds nothing."""
     page.click("#n-setup")
-    page.wait_for_function("document.querySelector('#c-net').textContent !== 'Not Scanned Yet'", timeout=60000)
     page.click("#b-manual")
     page.fill("#c-ip", ip)
     page.click("#b-conn")

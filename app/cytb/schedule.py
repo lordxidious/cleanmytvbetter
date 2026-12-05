@@ -44,6 +44,7 @@ def apply(s, runner=subprocess.run):
     if sys.platform != "win32":
         return "The Weekly Check Runs On Windows Only"
     args = schtasks_args(s)
+    args[0] = os.environ.get("CYTB_SCHTASKS") or args[0]     # the e2e tests' stand-in
     try:
         r = runner(args, capture_output=True, text=True, timeout=30, creationflags=NO_WINDOW)
     except (OSError, subprocess.SubprocessError) as e:

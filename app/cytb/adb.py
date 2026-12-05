@@ -1,18 +1,31 @@
 """Talks to the TV through Google's adb.exe. Every call goes through one runner so tests can stand in for it."""
+import os
 import subprocess
 
+from . import trace
+
 PKG_PREFIX = "package:"
+
+
+def home(exe):
+    """The folder adb runs in: its own. adb's background server keeps the folder it was started in open, so
+    started from the app's folder it would stop that folder from being deleted while it runs."""
+    d = os.path.dirname(os.path.abspath(exe)) if exe else ""
+    return d if d and os.path.isdir(d) else None
 
 
 def default_runner(args, timeout=60):
     """Run adb with args; return (exit code, text). No console window opens on Windows."""
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     try:
-        p = subprocess.run(args, capture_output=True, timeout=timeout, creationflags=flags)
+        p = subprocess.run(args, cwd=home(args[0]), capture_output=True, timeout=timeout, creationflags=flags)
     except (OSError, subprocess.TimeoutExpired) as e:
         return 1, str(e)
     out = (p.stdout or b"") + (p.stderr or b"")
-    return p.returncode, out.decode("utf-8", "replace").replace("\r", "")
+    text = out.decode("utf-8", "replace").replace("\r", "")
+    if not (len(args) > 3 and args[-1] == "-p"):        # not the screenshot bytes
+        trace.command(args, p.returncode, text)
+    return p.returncode, text
 
 
 class Adb:
@@ -76,7 +89,7 @@ class Adb:
         """PNG bytes of the TV screen, or None."""
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         try:
-            p = subprocess.run(self._args("exec-out", "screencap", "-p"), capture_output=True, timeout=15,
+            p = subprocess.run(self._args("exec-out", "screencap", "-p"), cwd=home(self.exe), capture_output=True, timeout=15,
                                creationflags=flags)
         except (OSError, subprocess.TimeoutExpired):
             return None

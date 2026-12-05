@@ -9,6 +9,7 @@ import threading
 
 from . import paths
 from .api import Api
+from .live import LIVE
 
 TOKEN = secrets.token_urlsafe(24)
 PRIVATE = {"queue_apks"}                  # called by the window itself (dropped files), never by the page
@@ -29,7 +30,36 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _live(self):
+        """Relay the TV's H.264 stream to the window as it arrives, until the window or the TV closes it."""
+        try:
+            sock = LIVE.start(self.api._adb())
+        except Exception as e:  # noqa: BLE001 - the window falls back to screenshots
+            from . import trace
+            trace.note("live view did not start: %s" % e)
+            return self._send(503, {"error": str(e)})
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            while True:
+                data = sock.recv(65536)
+                if not data:
+                    break
+                self.wfile.write(data)
+                self.wfile.flush()
+        except OSError:
+            pass
+        finally:
+            LIVE.stop(only=sock)
+
     def do_GET(self):
+        if self.path == "/live":
+            if self.headers.get("X-Token") != TOKEN:
+                return self._send(403, {"error": "forbidden"})
+            return self._live()
         if self.path.split("?")[0] in ("/", "/index.html"):
             with open(os.path.join(paths.program_dir(), "ui", "dashboard.html"), "rb") as f:
                 return self._send(200, f.read(), "text/html; charset=utf-8")

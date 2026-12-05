@@ -62,3 +62,13 @@ class Parts(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Excludes(unittest.TestCase):
+    def test_unused_packages_left_out(self):
+        import importlib
+        b = importlib.import_module("build")
+        cmd = b.build_command("1.0.2", [], False)
+        for mod in ("cryptography", "setuptools", "pkg_resources"):
+            self.assertIn(mod, [cmd[i + 1] for i, a in enumerate(cmd) if a == "--exclude-module"])
+

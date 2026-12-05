@@ -20,6 +20,7 @@ def main():
         srv.serve_forever()
         return
     import webview
+    from cytb.live import LIVE
     win = webview.create_window("CleanYourTVBetter " + APP_VERSION, url, **window_options(webview))
 
     def bind(window):
@@ -30,7 +31,9 @@ def main():
             server.Handler.api.queue_apks([f.get("pywebviewFullPath") for f in files if f.get("pywebviewFullPath")])
         window.dom.document.events.dragover += DOMEventHandler(lambda e: None, True, True, debounce=500)
         window.dom.document.events.drop += DOMEventHandler(on_drop, True, True)
+    win.events.closed += lambda: LIVE.stop()       # the helper on the TV and its adb end with the window
     webview.start(bind, win)
+    LIVE.stop()
 
 
 if __name__ == "__main__":

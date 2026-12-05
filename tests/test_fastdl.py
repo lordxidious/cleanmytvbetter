@@ -60,6 +60,7 @@ class Download(unittest.TestCase):
         out = os.path.join(self.dir, "f.bin")
         fastdl.download(url, out, streams=16, sha256=self.sha)
         srv.shutdown()
+        srv.server_close()
         with open(out, "rb") as f:
             self.assertEqual(f.read(), DATA)
         self.assertEqual(os.listdir(self.dir), ["f.bin"])
@@ -69,6 +70,7 @@ class Download(unittest.TestCase):
         out = os.path.join(self.dir, "g.bin")
         fastdl.download(url, out, sha256=self.sha)
         srv.shutdown()
+        srv.server_close()
         self.assertEqual(os.path.getsize(out), len(DATA))
 
     def test_bad_checksum_deletes_file(self):
@@ -77,6 +79,7 @@ class Download(unittest.TestCase):
         with self.assertRaises(IOError):
             fastdl.download(url, out, sha256="0" * 64)
         srv.shutdown()
+        srv.server_close()
         self.assertFalse(os.path.exists(out))
 
     def test_progress_reaches_total(self):
@@ -84,6 +87,7 @@ class Download(unittest.TestCase):
         seen = []
         fastdl.download(url, os.path.join(self.dir, "p.bin"), progress=lambda d, t, s: seen.append((d, t)))
         srv.shutdown()
+        srv.server_close()
         self.assertEqual(seen[-1], (len(DATA), len(DATA)))
 
 
