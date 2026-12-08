@@ -59,3 +59,5 @@ Implemented and passing their tests here against a stand-in TV, but not yet run 
 ## 1.0.0
 
 - First version.
+
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/guides/roadmap-996-light.svg?v=e2a7e68fa2"><img src="assets/guides/roadmap-996.svg?v=36060ec4a4" alt="Copyright © 2026 David Fisk" width="100%" align="top"></picture></p>

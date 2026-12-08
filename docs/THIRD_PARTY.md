@@ -44,3 +44,5 @@ Setup downloads these from their makers when they are missing. They are not part
 | Git for Windows | The Git for Windows releases on GitHub, checked against the release's SHA-256 | GPL-2.0 |
 | The tested lists | https://github.com/Gathin23/cleanyourtv, copied with Git | MIT |
 | Claude Code | Anthropic's download server, checked against its manifest, only when chosen and needed | Anthropic Terms |
+
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/guides/thirdparty-996-light.svg?v=e2a7e68fa2"><img src="assets/guides/thirdparty-996.svg?v=36060ec4a4" alt="Copyright © 2026 David Fisk" width="100%" align="top"></picture></p>
