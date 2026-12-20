@@ -39,7 +39,8 @@ def save(name, data):
 def settings():
     s = dict(DEFAULTS)
     s.update(load("settings.json", {}))
-    s["options"] = dict(DEFAULTS["options"], **s.get("options", {}))
+    opts = s.get("options")
+    s["options"] = dict(DEFAULTS["options"], **(opts if isinstance(opts, dict) else {}))
     return s
 
 

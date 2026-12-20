@@ -27,3 +27,10 @@ app.cytb.api.xǁApiǁopen_url__mutmut_9        "url" default "" -> "XXXX": not a
 app.cytb.tools_setup.x_install_git__mutmut_45   digest fallback "" -> "XXXX" before split: the split runs only when the digest holds "sha256:", so it is never empty there
 app.cytb.tools_setup.x_install_git__mutmut_57   digest fallback "" -> "XXXX" in the "sha256:" check: neither "" nor "XXXX" holds "sha256:"
 app.cytb.tools_setup.x_install_git__mutmut_133  PATH default "" -> "XXXX": the Git cmd folder always ends in Git\cmd, so it never equals "XXXX"; the PATH written comes from a separate get
+
+# server.py
+app.cytb.server.xǁHandlerǁ_live__mutmut_49        break -> return in the relay loop: nothing follows the loop in the try, and the finally runs either way
+
+# schedule.py
+app.cytb.schedule.x_weekly_run__mutmut_4          n > 0 -> n >= 0 in a sum: the only extra values let in are zeros
+app.cytb.schedule.x_schtasks_args__mutmut_34      "09:00" -> "XX09:00XX" in the allowed times: "09:00" then takes the fallback, which is also "09:00"
