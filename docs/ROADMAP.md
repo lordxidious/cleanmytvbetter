@@ -34,6 +34,16 @@ Implemented and passing their tests here against a stand-in TV, but not yet run 
 
 - Nothing planned beyond confirming the list above on real TVs.
 
+## 1.0.3
+
+- Fuzz and mutation tests for every module: 995 unit tests, and every mutant is killed or proven to change nothing in tests/equivalent_mutants.txt
+- Clean TV stops and changes nothing when the TV does not list its turned-on apps, instead of recording every app as already off
+- Restore TV stops when the TV does not list its turned-off apps, instead of reporting every app as already restored
+- A package listed twice can no longer slip past the safety checks, and a name ending in a new line is refused
+- A settings file with a bad options value no longer stops the app from opening
+- A bare package line from the TV, or a home screen memory line with only commas, no longer causes an error
+- Setup adds Git to PATH even when a longer PATH entry contains its folder name
+
 ## 1.0.2
 
 - Connect TV shows how to turn on debugging for Google TV, Android TV or Fire TV first, and scans only after Debugging Is On
