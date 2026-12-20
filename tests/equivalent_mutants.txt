@@ -1,0 +1,15 @@
+# Mutants that mutmut reports as survived but that cannot change what the app does, each with its proof.
+# Every other mutant of app/cytb is killed by the tests. Run: mutmut run, then mutmut results.
+
+# api.py, Api: __init__ through app_toggle
+app.cytb.api.xǁApiǁconnect__mutmut_4    "ip" default "" -> None: "None" has no digits, fails the IP check, same ValueError
+app.cytb.api.xǁApiǁconnect__mutmut_6    "ip" default dropped (None): same as connect__mutmut_4
+app.cytb.api.xǁApiǁconnect__mutmut_9    "ip" default "" -> "XXXX": no digits, fails the IP check, same ValueError
+app.cytb.api.xǁApiǁpair__mutmut_4       "address" default "" -> None: "None" fails the address check, same ValueError
+app.cytb.api.xǁApiǁpair__mutmut_6       "address" default dropped (None): same as pair__mutmut_4
+app.cytb.api.xǁApiǁpair__mutmut_9       "address" default "" -> "XXXX": fails the address check, same ValueError
+app.cytb.api.xǁApiǁpair__mutmut_12      "code" default "" -> None: "None" is not 6 digits, same ValueError
+app.cytb.api.xǁApiǁpair__mutmut_14      "code" default dropped (None): same as pair__mutmut_12
+app.cytb.api.xǁApiǁpair__mutmut_17      "code" default "" -> "XXXX": not 6 digits, same ValueError
+app.cytb.api.xǁApiǁclean__mutmut_157    job.item(..., "") loses its last argument: Job.item's detail already defaults to ""
+app.cytb.api.xǁApiǁapp_toggle__mutmut_8 "pkg" default "" -> "XXXX": no dot, fails the package-name check, same ValueError
