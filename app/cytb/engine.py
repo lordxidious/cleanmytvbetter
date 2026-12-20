@@ -44,9 +44,10 @@ def clean(adb, pkgs, record, progress=lambda pkg, status, detail: None):
     """Turn off pkgs one at a time and report each. Returns {pkg: (status, detail)} where status is
     "off", "failed" or "missing". The record is saved before the first package is touched."""
     installed = set(adb.packages() or [])
-    enabled = set(adb.packages("-e") or [])
-    if not installed:
+    enabled = adb.packages("-e")
+    if not installed or enabled is None:
         raise RuntimeError("The TV did not list its apps. Nothing was changed.")
+    enabled = set(enabled)
     record.add(pkgs, enabled, installed)
     record.save()
     result = {}
@@ -77,7 +78,10 @@ def came_back(record, enabled):
 
 def restore(adb, record, only=None, progress=lambda pkg, status, detail: None):
     """Put recorded packages back to their saved state (all of them, or only those in only)."""
-    disabled = set(adb.packages("-d") or [])
+    disabled = adb.packages("-d")
+    if disabled is None:
+        raise RuntimeError("The TV did not list its apps. Nothing was changed.")
+    disabled = set(disabled)
     result = {}
     for p, state in sorted(record.states.items()):
         if only is not None and p not in only:

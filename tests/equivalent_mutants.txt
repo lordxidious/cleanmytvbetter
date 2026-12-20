@@ -34,3 +34,10 @@ app.cytb.server.xǁHandlerǁ_live__mutmut_49        break -> return in the relay
 # schedule.py
 app.cytb.schedule.x_weekly_run__mutmut_4          n > 0 -> n >= 0 in a sum: the only extra values let in are zeros
 app.cytb.schedule.x_schtasks_args__mutmut_34      "09:00" -> "XX09:00XX" in the allowed times: "09:00" then takes the fallback, which is also "09:00"
+
+# engine.py
+app.cytb.engine.xǁRecordǁ__init____mutmut_9   "-_." -> "XX-_.XX": the only added character is X, which isalnum() already lets through first
+app.cytb.engine.x__reason__mutmut_4           (out or "") -> (out or "XXXX"): "xxxx" holds none of the keywords, so the reason is "TV Refused" either way
+
+# lists.py
+app.cytb.lists.x_category__mutmut_3           " %s %s " -> "XX %s %s XX": the text is otherwise lowercase and the keywords are lowercase, and the bounding spaces stay

@@ -70,7 +70,9 @@ class Adb:
         for line in out.splitlines():
             line = line.strip()
             if line.startswith(PKG_PREFIX):
-                names.append(line[len(PKG_PREFIX):].split()[0])
+                name = line[len(PKG_PREFIX):].split()
+                if name:
+                    names.append(name[0])
         return names
 
     def disable(self, pkg):
