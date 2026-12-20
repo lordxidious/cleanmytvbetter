@@ -13,3 +13,12 @@ app.cytb.api.xǁApiǁpair__mutmut_14      "code" default dropped (None): same as
 app.cytb.api.xǁApiǁpair__mutmut_17      "code" default "" -> "XXXX": not 6 digits, same ValueError
 app.cytb.api.xǁApiǁclean__mutmut_157    job.item(..., "") loses its last argument: Job.item's detail already defaults to ""
 app.cytb.api.xǁApiǁapp_toggle__mutmut_8 "pkg" default "" -> "XXXX": no dot, fails the package-name check, same ValueError
+
+# api.py, Api: _volume through save_log
+app.cytb.api.xǁApiǁkey__mutmut_122           muted_level default 0 -> None: "0 or 5" and "None or 5" are both 5
+app.cytb.api.xǁApiǁinstall_apk__mutmut_8     "path" default "" -> "XXXX": neither ends in .apk, same ValueError
+app.cytb.api.xǁApiǁupdate_check__mutmut_7    "User-Agent" -> "user-agent": urllib stores every spelling as "User-agent"
+app.cytb.api.xǁApiǁupdate_check__mutmut_8    "User-Agent" -> "USER-AGENT": same as update_check__mutmut_7
+app.cytb.api.xǁApiǁopen_url__mutmut_4        "url" default "" -> None: "None" is not a release link, same ValueError
+app.cytb.api.xǁApiǁopen_url__mutmut_6        "url" default dropped (None): same as open_url__mutmut_4
+app.cytb.api.xǁApiǁopen_url__mutmut_9        "url" default "" -> "XXXX": not a release link, same ValueError
