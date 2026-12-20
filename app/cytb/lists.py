@@ -3,7 +3,7 @@ import json
 import os
 import re
 
-PKG_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
+PKG_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+\Z")
 
 
 class ListError(ValueError):

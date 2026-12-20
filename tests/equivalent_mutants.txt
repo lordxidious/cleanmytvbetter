@@ -41,3 +41,35 @@ app.cytb.engine.x__reason__mutmut_4           (out or "") -> (out or "XXXX"): "x
 
 # lists.py
 app.cytb.lists.x_category__mutmut_3           " %s %s " -> "XX %s %s XX": the text is otherwise lowercase and the keywords are lowercase, and the bounding spaces stay
+
+# guards.py
+app.cytb.guards.x__launchers_in__mutmut_23   pattern in capitals: it is searched with re.I, so it matches the same strings
+app.cytb.guards.x_plan__mutmut_86            home fallback "" -> "XXXX": "XXXX" has no dot and fails PKG_RE like "", so home is looked up again either way
+app.cytb.guards.x_plan__mutmut_91            (home or "") -> (home or "XXXX"): same as plan__mutmut_86
+app.cytb.guards.x_plan__mutmut_93            "android" -> "XXandroidXX": "android" has no dot, so PKG_RE already fails for it and this clause is never needed
+app.cytb.guards.x_plan__mutmut_94            "android" -> "ANDROID": same as plan__mutmut_93
+app.cytb.guards.x_plan__mutmut_188           unreadable sdk 0 -> 1: sdk is only compared with >= 23, false for both
+
+# cec.py
+app.cytb.cec.x_tv_volume__mutmut_3    (report or "") -> (report or "XXXX"): "XXXX" has no "mDeviceInfos:", so "none" either way
+app.cytb.cec.x_tv_volume__mutmut_12   devices = text[-1:] when the marker is missing: one character cannot match the TV line, so "none"
+app.cytb.cec.x_tv_volume__mutmut_15   devices "" -> "XXXX": cannot match the TV line, so "none"
+app.cytb.cec.x_tv_volume__mutmut_30   features "" -> "XXXX": cannot match set_audio_volume_level, so "unknown" either way
+
+# fastdl.py
+app.cytb.fastdl.x__head__mutmut_11       "User-Agent" in another case: urllib stores every spelling as "User-agent"
+app.cytb.fastdl.x__head__mutmut_12       same as _head__mutmut_11
+app.cytb.fastdl.x__head__mutmut_21       "Content-Length" in another case: the response headers are an HTTPMessage, whose get() ignores case
+app.cytb.fastdl.x__head__mutmut_22       same as _head__mutmut_21
+app.cytb.fastdl.x__head__mutmut_30       "Accept-Ranges" in another case: same as _head__mutmut_21
+app.cytb.fastdl.x__head__mutmut_31       same as _head__mutmut_30
+app.cytb.fastdl.x__head__mutmut_32       (accept or "") -> (accept or "XXXX"): "bytes" is in neither, so False either way
+app.cytb.fastdl.x_download__mutmut_28    chunk when total <= 0: total <= 0 forces one stream, whose start is 0 whatever the chunk is
+app.cytb.fastdl.x_download__mutmut_32    same as download__mutmut_28
+app.cytb.fastdl.x_download__mutmut_34    same as download__mutmut_28
+app.cytb.fastdl.x_download__mutmut_46    end when total <= 0: end is only read when there is more than one stream, which total <= 0 rules out
+app.cytb.fastdl.x_download__mutmut_54    same as download__mutmut_46
+app.cytb.fastdl.x_download__mutmut_87    "User-Agent" in another case: urllib stores every spelling as "User-agent"
+app.cytb.fastdl.x_download__mutmut_88    same as download__mutmut_87
+app.cytb.fastdl.x_download__mutmut_93    "Range" in another case: urllib stores it as "Range"
+app.cytb.fastdl.x_download__mutmut_94    same as download__mutmut_93

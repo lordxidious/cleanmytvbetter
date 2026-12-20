@@ -56,6 +56,7 @@ def plan(pkgs, shell, force=()):
     bad = [p for p in pkgs if not PKG_RE.match(p)]
     if bad:
         raise CoreRefusal("not a package name: " + ", ".join(bad))
+    pkgs = list(dict.fromkeys(pkgs))     # a name listed twice would keep its second copy past a hold
     core = core_packages(pkgs)
     if core:
         raise CoreRefusal("the list turns off core Android or TV packages: " + ", ".join(core))
