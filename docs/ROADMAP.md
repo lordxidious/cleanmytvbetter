@@ -28,6 +28,7 @@ Implemented and passing their tests here against a stand-in TV, but not yet run 
 - App Manager, Remote with a live picture, Install Apps, Saved Devices
 - Profiles, Fire TV detection, Settings, Licenses
 - The builder, unit tests and end-to-end tests against a stand-in TV
+- Fuzz and mutation tests for every module: every mutant is killed, or proven to change nothing in tests/equivalent_mutants.txt
 
 ## Still to build
 
