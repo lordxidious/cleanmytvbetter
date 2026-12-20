@@ -54,5 +54,5 @@ def home_memory_kb(adb, home_pkg):
     """The home screen's memory use (total PSS, in KB) from dumpsys meminfo, or 0 when it cannot be read."""
     import re
     rc, out = adb.shell("dumpsys meminfo " + home_pkg, timeout=30)
-    m = re.search(r"TOTAL PSS:\s*([0-9,]+)", out) or re.search(r"^\s*TOTAL\s+([0-9,]+)", out, re.M)
+    m = re.search(r"TOTAL PSS:\s*([0-9][0-9,]*)", out) or re.search(r"^\s*TOTAL\s+([0-9][0-9,]*)", out, re.M)
     return int(m.group(1).replace(",", "")) if rc == 0 and m else 0

@@ -106,7 +106,8 @@ def install_git(progress):
     os.remove(exe)
     for d in (os.environ.get("ProgramFiles", ""), os.environ.get("ProgramW6432", "")):
         cmd = os.path.join(d, "Git", "cmd")
-        if os.path.isfile(os.path.join(cmd, "git.exe")) and cmd not in os.environ.get("PATH", ""):
+        on_path = [os.path.normcase(os.path.normpath(e)) for e in os.environ.get("PATH", "").split(os.pathsep) if e]
+        if os.path.isfile(os.path.join(cmd, "git.exe")) and os.path.normcase(os.path.normpath(cmd)) not in on_path:
             os.environ["PATH"] = os.environ.get("PATH", "") + os.pathsep + cmd
     if not git_path():
         raise RuntimeError("Git did not install (exit code %d)." % rc)

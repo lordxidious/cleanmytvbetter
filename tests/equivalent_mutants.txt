@@ -22,3 +22,8 @@ app.cytb.api.xǁApiǁupdate_check__mutmut_8    "User-Agent" -> "USER-AGENT": sam
 app.cytb.api.xǁApiǁopen_url__mutmut_4        "url" default "" -> None: "None" is not a release link, same ValueError
 app.cytb.api.xǁApiǁopen_url__mutmut_6        "url" default dropped (None): same as open_url__mutmut_4
 app.cytb.api.xǁApiǁopen_url__mutmut_9        "url" default "" -> "XXXX": not a release link, same ValueError
+
+# tools_setup.py
+app.cytb.tools_setup.x_install_git__mutmut_45   digest fallback "" -> "XXXX" before split: the split runs only when the digest holds "sha256:", so it is never empty there
+app.cytb.tools_setup.x_install_git__mutmut_57   digest fallback "" -> "XXXX" in the "sha256:" check: neither "" nor "XXXX" holds "sha256:"
+app.cytb.tools_setup.x_install_git__mutmut_133  PATH default "" -> "XXXX": the Git cmd folder always ends in Git\cmd, so it never equals "XXXX"; the PATH written comes from a separate get
